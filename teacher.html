@@ -133,6 +133,11 @@
           <label for="cfgAccessCode">Кодовое слово для входа (необязательно)</label>
           <input type="text" id="cfgAccessCode" placeholder="Например: ФИЗИКА11 (чтобы не зашли заранее)">
         </div>
+
+        <div class="form-group full">
+          <label for="cfgGroups">Список групп через запятую (необязательно — для выпадающего списка без опечаток)</label>
+          <input type="text" id="cfgGroups" placeholder="Например: 111, 112, 211, Т-21 (если оставить пустым — ученик введёт группу вручную)">
+        </div>
       </div>
 
       <div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 16px;">
@@ -182,6 +187,54 @@
       <div id="qrWrap" class="qr-card hidden">
         <div id="qrSvgHolder"></div>
         <div style="font-size:13px;font-weight:700;text-align:center;" id="qrCaption">Сканируйте камерой телефона</div>
+      </div>
+    </section>
+
+    <!-- Step 4: Group Sorting & Excel Export -->
+    <section class="card">
+      <h2><span class="step-badge">4</span> Сортировка результатов по группам и ведомость</h2>
+      <div class="alert alert-info">
+        <strong>Быстрая сортировка прямо в Telegram:</strong> каждое сообщение от бота начинается с кликабельного хэштега группы (например, <code>#группа_111</code>). Нажмите на него в чате с ботом — Telegram сразу покажет только эту группу!<br>
+        <strong>Для таблицы и Excel:</strong> выделите и скопируйте сообщения от бота за нужный день, вставьте ниже — программа сама разберёт группы, отсортирует и соберёт ведомость.
+      </div>
+
+      <div class="form-group">
+        <label for="journalRawInput">Вставьте скопированные сообщения от Telegram-бота:</label>
+        <textarea id="journalRawInput" rows="4" placeholder="Вставьте текст сообщений из чата бота (со строками DATA|...)"></textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+        <button type="button" id="parseJournalBtn" class="btn btn-primary btn-sm">📊 Разобрать и отсортировать</button>
+        <select id="journalGroupFilter" style="width:auto;min-width:170px;" class="hidden">
+          <option value="">Все группы</option>
+        </select>
+        <select id="journalSortBy" style="width:auto;min-width:190px;" class="hidden">
+          <option value="group">Сортировка: по группе и фамилии</option>
+          <option value="errors_asc">Сортировка: меньше ошибок сверху</option>
+          <option value="errors_desc">Сортировка: больше ошибок сверху</option>
+          <option value="grade_desc">Сортировка: по отметке (10→1)</option>
+          <option value="cheats_desc">Сортировка: нарушения сверху</option>
+        </select>
+        <button type="button" id="exportCsvBtn" class="btn btn-success btn-sm hidden">📥 Скачать Excel (.csv)</button>
+      </div>
+
+      <div id="journalEmptyMsg" class="muted" style="margin-top:10px;"></div>
+      <div id="journalTableWrap" class="journal-table-wrap hidden">
+        <table class="journal-table">
+          <thead>
+            <tr>
+              <th>Группа</th>
+              <th>Фамилия</th>
+              <th>Имя</th>
+              <th>Ошибок</th>
+              <th>Верно</th>
+              <th>Отметка</th>
+              <th>Нарушения</th>
+              <th>Время</th>
+            </tr>
+          </thead>
+          <tbody id="journalTbody"></tbody>
+        </table>
       </div>
     </section>
   </div>

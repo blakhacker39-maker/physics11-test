@@ -460,6 +460,56 @@ input:focus, select:focus, textarea:focus {
   width: 100%;
   height: auto;
   pointer-events: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.canvas-guard {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: transparent;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.option-btn, .match-item, .order-row {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+/* Sortable Journal Table in Teacher Panel */
+.journal-table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.journal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.journal-table th, .journal-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.journal-table th {
+  background: #0e1630;
+  color: #cbd5e1;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.journal-table tr:hover td {
+  background: rgba(99, 102, 241, 0.08);
 }
 
 /* Options (Single & Multi) */

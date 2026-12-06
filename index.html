@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
-  <title>Контрольный тест — Физика 11 класс (§ 1–§ 15)</title>
+  <title>Тест по физике (§ 1–§ 15)</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,8 +25,8 @@
       <div class="brand">
         <div class="brand-icon">Φ</div>
         <div style="min-width:0;">
-          <div id="headerTitle" class="brand-title">Физика · 11 класс (§ 1–§ 15)</div>
-          <div id="headerSub" class="brand-sub">Учебник В. В. Жилко, Л. Г. Маркович, А. А. Сокольский</div>
+          <div id="headerTitle" class="brand-title">Тест по физике (§ 1–§ 15)</div>
+          <div id="headerSub" class="brand-sub">Физика · 11 класс</div>
         </div>
       </div>
 
@@ -37,56 +37,62 @@
       </div>
     </header>
 
-    <!-- Screen 1: Registration / Intro -->
+    <!-- Screen 1: Clean Mobile-First Login (Group, Last Name, First Name) -->
     <section id="screenStart" class="card">
       <div id="demoBanner" class="alert alert-warn hidden">
-        <strong>Демо-режим (Telegram не подключён):</strong> тест работает полностью, но результаты не улетят в Telegram, пока учитель не настроит бота.
-        <div style="margin-top:8px;">
-          <a href="teacher.html" class="btn btn-secondary btn-sm">⚙️ Открыть панель учителя (настроить Telegram)</a>
-        </div>
+        <strong>Демо-режим:</strong> Telegram ещё не подключён. Чтобы результаты приходили в вашего бота, откройте
+        <a href="teacher.html" style="color:#fde68a;font-weight:700;">настройку для преподавателя</a>.
       </div>
 
       <div id="lockBanner" class="alert alert-danger hidden"></div>
 
-      <h1 id="testTitleHeading">Итоговый тест по физике (11 класс)</h1>
-      <p class="muted" id="testSubtitle">
-        Охватывает § 1–§ 15: механические колебания и волны, звук, электромагнитные колебания и волны, переменный ток, трансформатор, оптика и интерференция.
+      <h1 id="testTitleHeading">Тест по физике (§ 1–§ 15)</h1>
+      <p class="muted" id="testSubtitle" style="margin-top:0;">
+        Введите группу, фамилию и имя. После старта сразу запустится таймер.
       </p>
 
       <div class="pill-row" id="examInfoPills"></div>
 
       <div class="rules-box">
-        <h3>⚠️ Правила и система анти-списывания (читайте внимательно!)</h3>
-        <ul id="rulesList">
-          <li><strong>Индивидуальный вариант:</strong> из банка 90 заданий каждому выдаётся уникальный набор вопросов разных форматов (выбор 1 ответа, несколько ответов, соответствие, числовой ответ, последовательность, графики).</li>
-          <li><strong>Без возврата назад:</strong> после нажатия «Далее» вернуться к предыдущему вопросу нельзя.</li>
-          <li><strong>Защита от скриншотов и нейросетей:</strong> текст защищён от копирования и покрыт персональным водяным знаком с вашим ФИО.</li>
-          <li><strong>Наказание за сворачивание / скриншот / поиск:</strong>
-            экран темнеет, списывается штраф времени, <strong>таймер начинает идти быстрее (×1.5 → ×2.0)</strong>, текущий вопрос аннулируется, а все нарушения с точным временем отправляются учителю в Telegram!
-          </li>
+        <h3>⚠️ Внимание — включён контроль прохождения</h3>
+        <ul>
+          <li><strong>Не сворачивайте браузер</strong> и не переключайтесь в другие приложения/вкладки.</li>
+          <li><strong>Скриншоты, копирование и разделение экрана запрещены.</strong></li>
+          <li>За нарушение экран темнеет, списывается штраф времени, <strong>таймер ускоряется (×1.5 → ×2.0)</strong>, а текущий вопрос аннулируется (0 баллов).</li>
+          <li>Вернуться к предыдущему вопросу нельзя. У каждого свой случайный вариант.</li>
         </ul>
       </div>
 
       <form id="startForm" autocomplete="off">
         <div class="form-grid">
+          <div class="form-group full" id="groupInputWrap">
+            <label for="studentGroup">Группа *</label>
+            <input type="text" id="studentGroup" placeholder="Например: 111 или Т-21" required minlength="1" maxlength="24">
+          </div>
+          <div class="form-group full hidden" id="groupSelectWrap">
+            <label for="studentGroupSelect">Выберите группу *</label>
+            <select id="studentGroupSelect"></select>
+          </div>
+
           <div class="form-group">
-            <label for="studentName">Фамилия и Имя ученика *</label>
-            <input type="text" id="studentName" placeholder="Например: Иванов Артём" required minlength="4" maxlength="60">
+            <label for="studentLastName">Фамилия *</label>
+            <input type="text" id="studentLastName" placeholder="Иванов" required minlength="2" maxlength="32">
           </div>
           <div class="form-group">
-            <label for="studentClass">Класс *</label>
-            <input type="text" id="studentClass" placeholder="Например: 11 «А»" required minlength="2" maxlength="16">
+            <label for="studentFirstName">Имя *</label>
+            <input type="text" id="studentFirstName" placeholder="Артём" required minlength="2" maxlength="32">
           </div>
+
           <div class="form-group full hidden" id="accessCodeGroup">
-            <label for="accessCodeInput">Код доступа от учителя *</label>
-            <input type="text" id="accessCodeInput" placeholder="Введите код, который назвал учитель" maxlength="24">
+            <label for="accessCodeInput">Код доступа *</label>
+            <input type="text" id="accessCodeInput" placeholder="Введите код от преподавателя" maxlength="24">
           </div>
         </div>
 
         <div id="startError" class="alert alert-danger hidden"></div>
 
         <button type="submit" id="startBtn" class="btn btn-primary btn-block">
-          🚀 Начать тест (таймер запустится сразу)
+          Начать тест
         </button>
       </form>
     </section>
@@ -105,9 +111,10 @@
         <span id="qTypeTag" class="q-type-tag">Один ответ</span>
       </div>
 
-      <!-- Canvas Question Prompt + Diagram -->
+      <!-- Canvas Question Prompt + Diagram (with protective non-selectable overlay) -->
       <div class="canvas-wrap" id="questionCanvasWrap">
         <canvas id="questionCanvas"></canvas>
+        <div class="canvas-guard" aria-hidden="true"></div>
       </div>
 
       <!-- Dynamic Answer Container (Single / Multi / Match / Number / Order) -->
@@ -125,21 +132,21 @@
       <p id="resultSub" class="muted"></p>
 
       <div id="tgStatusBox" class="alert alert-info">
-        ⏳ Отправляем результат учителю в Telegram...
+        ⏳ Отправляем результат преподавателю...
       </div>
 
       <div class="score-hero">
+        <div class="metric-box">
+          <div id="resErrors" class="metric-val" style="color:#f87171;">0</div>
+          <div class="metric-label">Ошибок</div>
+        </div>
         <div class="metric-box">
           <div id="resScore" class="metric-val">0 / 30</div>
           <div class="metric-label">Верных ответов</div>
         </div>
         <div class="metric-box">
-          <div id="resPercent" class="metric-val">0%</div>
-          <div class="metric-label">Выполнение</div>
-        </div>
-        <div class="metric-box">
           <div id="resGrade" class="metric-val grade">—</div>
-          <div class="metric-label">Отметка (10-б. шкала)</div>
+          <div class="metric-label">Отметка (10-б.)</div>
         </div>
       </div>
 
@@ -147,17 +154,16 @@
 
       <div id="resViolationBox" class="alert alert-danger hidden"></div>
 
-      <h3 style="margin:18px 0 6px;font-size:15px;">Статистика по параграфам:</h3>
+      <h3 style="margin:18px 0 6px;font-size:15px;">Результат по параграфам:</h3>
       <div id="resParaGrid" class="para-grid"></div>
 
       <div id="retryTgWrap" class="hidden" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
-        <button id="retryTgBtn" class="btn btn-primary btn-sm">🔄 Повторить отправку в Telegram</button>
-        <button id="copyBackupBtn" class="btn btn-secondary btn-sm">📋 Скопировать код результата для учителя</button>
+        <button id="retryTgBtn" class="btn btn-primary btn-sm">🔄 Повторить отправку</button>
+        <button id="copyBackupBtn" class="btn btn-secondary btn-sm">📋 Скопировать код результата</button>
       </div>
 
       <div id="demoResultActions" class="hidden" style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
         <button id="restartDemoBtn" class="btn btn-secondary btn-sm">🔁 Пройти демо заново</button>
-        <a href="teacher.html" class="btn btn-primary btn-sm">⚙️ Настроить отправку в Telegram</a>
       </div>
     </section>
   </div>

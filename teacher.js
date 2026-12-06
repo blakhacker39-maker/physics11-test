@@ -15,6 +15,7 @@
       if (saved.tgChatId) $("tgChatId").value = saved.tgChatId;
       if (saved.workerUrl) $("workerUrl").value = saved.workerUrl;
       if (saved.title) $("cfgTitle").value = saved.title;
+      if (saved.groups) $("cfgGroups").value = saved.groups;
     } catch (_) {}
   }
 
@@ -24,7 +25,8 @@
         tgToken: $("tgToken").value.trim(),
         tgChatId: $("tgChatId").value.trim(),
         workerUrl: $("workerUrl").value.trim(),
-        title: $("cfgTitle").value.trim()
+        title: $("cfgTitle").value.trim(),
+        groups: $("cfgGroups").value.trim()
       }));
     } catch (_) {}
   }
@@ -192,6 +194,11 @@
     const code = $("cfgAccessCode").value.trim();
     if (code) cfgObj.accessCode = code;
 
+    const groupsRaw = $("cfgGroups").value.trim();
+    if (groupsRaw) {
+      cfgObj.groups = groupsRaw.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+    }
+
     if (workerUrl) {
       cfgObj.workerUrl = workerUrl;
     } else if (token && chatId) {
@@ -236,6 +243,112 @@
       prompt("Скопируйте ссылку вручную:", url);
     });
   });
+
+  // ==================== Journal Parser & Group Sorter ====================
+  let parsedRows = [];
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function parseJournalText() {
+    const raw = $("journalRawInput").value || "";
+    const regex = /DATA\|([^|\r\n]+)\|([^|\r\n]+)\|([^|\r\n]+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|([^\r\n\s]+)/g;
+    const rows = [];
+    let m;
+    while ((m = regex.exec(raw)) !== null) {
+      rows.push({
+        group: m[1].trim(),
+        lastName: m[2].trim(),
+        firstName: m[3].trim(),
+        errors: Number(m[4]),
+        correct: Number(m[5]),
+        total: Number(m[6]),
+        grade: Number(m[7]),
+        cheats: Number(m[8]),
+        time: m[9].trim()
+      });
+    }
+    parsedRows = rows;
+
+    if (rows.length === 0) {
+      $("journalEmptyMsg").textContent = "Строки DATA|... не найдены. Скопируйте сообщения из чата с ботом целиком и вставьте выше.";
+      $("journalTableWrap").classList.add("hidden");
+      $("journalGroupFilter").classList.add("hidden");
+      $("journalSortBy").classList.add("hidden");
+      $("exportCsvBtn").classList.add("hidden");
+      return;
+    }
+
+    $("journalEmptyMsg").textContent = `Найдено записей: ${rows.length}`;
+    const groups = Array.from(new Set(rows.map((r) => r.group))).sort((a, b) => a.localeCompare(b, "ru"));
+    const sel = $("journalGroupFilter");
+    sel.innerHTML = `<option value="">Все группы (${rows.length})</option>` +
+      groups.map((g) => {
+        const cnt = rows.filter((r) => r.group === g).length;
+        return `<option value="${escapeHtml(g)}">Группа ${escapeHtml(g)} (${cnt})</option>`;
+      }).join("");
+
+    sel.classList.remove("hidden");
+    $("journalSortBy").classList.remove("hidden");
+    $("exportCsvBtn").classList.remove("hidden");
+    $("journalTableWrap").classList.remove("hidden");
+    renderJournalTable();
+  }
+
+  function getFilteredSortedRows() {
+    const grp = $("journalGroupFilter").value;
+    const sortBy = $("journalSortBy").value;
+    let list = grp ? parsedRows.filter((r) => r.group === grp) : parsedRows.slice();
+
+    list.sort((a, b) => {
+      if (sortBy === "errors_asc") return a.errors - b.errors || a.lastName.localeCompare(b.lastName, "ru");
+      if (sortBy === "errors_desc") return b.errors - a.errors || a.lastName.localeCompare(b.lastName, "ru");
+      if (sortBy === "grade_desc") return b.grade - a.grade || a.errors - b.errors;
+      if (sortBy === "cheats_desc") return b.cheats - a.cheats || b.errors - a.errors;
+      return a.group.localeCompare(b.group, "ru") || a.lastName.localeCompare(b.lastName, "ru");
+    });
+    return list;
+  }
+
+  function renderJournalTable() {
+    const list = getFilteredSortedRows();
+    const tbody = $("journalTbody");
+    tbody.innerHTML = list.map((r) => `
+      <tr>
+        <td><strong>${escapeHtml(r.group)}</strong></td>
+        <td>${escapeHtml(r.lastName)}</td>
+        <td>${escapeHtml(r.firstName)}</td>
+        <td style="color:${r.errors > 0 ? "#fca5a5" : "#6ee7b7"};font-weight:700;">${r.errors}</td>
+        <td>${r.correct}/${r.total}</td>
+        <td><strong>${r.grade}</strong></td>
+        <td style="color:${r.cheats > 0 ? "#fde68a" : "#6ee7b7"};">${r.cheats > 0 ? "⚠️ " + r.cheats : "0"}</td>
+        <td>${escapeHtml(r.time)}</td>
+      </tr>
+    `).join("");
+  }
+
+  function exportCsv() {
+    const list = getFilteredSortedRows();
+    if (!list.length) return;
+    const header = ["Группа", "Фамилия", "Имя", "Ошибок", "Верно", "Всего", "Отметка", "Нарушения", "Время"];
+    const lines = [header.join(";")].concat(
+      list.map((r) => [r.group, r.lastName, r.firstName, r.errors, r.correct, r.total, r.grade, r.cheats, r.time].join(";"))
+    );
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const grp = $("journalGroupFilter").value;
+    a.download = grp ? `fizika11_gruppa_${grp}.csv` : "fizika11_vse_gruppy.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  $("parseJournalBtn").addEventListener("click", parseJournalText);
+  $("journalGroupFilter").addEventListener("change", renderJournalTable);
+  $("journalSortBy").addEventListener("change", renderJournalTable);
+  $("exportCsvBtn").addEventListener("click", exportCsv);
 
   initParagraphCheckboxes();
   loadSavedPrefs();
