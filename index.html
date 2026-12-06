@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Контрольный тест — Физика 11 класс (§ 1–§ 15)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Anti-Cheat Blackout Shield Overlay -->
+  <div id="shieldOverlay" class="shield-overlay hidden" aria-live="assertive">
+    <div class="shield-box">
+      <div class="shield-icon">🛡️</div>
+      <h2 id="shieldTitle">Зафиксировано нарушение!</h2>
+      <p id="shieldReason" style="margin:0;color:#e2e8f0;font-size:15px;"></p>
+      <div id="shieldStats" class="shield-stats"></div>
+      <button id="shieldResumeBtn" class="btn btn-danger btn-block">Вернуться к тесту</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sticky Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">Φ</div>
+        <div style="min-width:0;">
+          <div id="headerTitle" class="brand-title">Физика · 11 класс (§ 1–§ 15)</div>
+          <div id="headerSub" class="brand-sub">Учебник В. В. Жилко, Л. Г. Маркович, А. А. Сокольский</div>
+        </div>
+      </div>
+
+      <div id="examHud" class="hud-timers hidden">
+        <span id="speedBadge" class="speed-badge hidden">⚡ Таймер ×1.5</span>
+        <span id="violationsHud" class="pill success" style="margin:0;">🛡️ 0/3</span>
+        <span id="globalTimer" class="timer-badge">⏱ 18:00</span>
+      </div>
+    </header>
+
+    <!-- Screen 1: Registration / Intro -->
+    <section id="screenStart" class="card">
+      <div id="demoBanner" class="alert alert-warn hidden">
+        <strong>Демо-режим (Telegram не подключён):</strong> тест работает полностью, но результаты не улетят в Telegram, пока учитель не настроит бота.
+        <div style="margin-top:8px;">
+          <a href="teacher.html" class="btn btn-secondary btn-sm">⚙️ Открыть панель учителя (настроить Telegram)</a>
+        </div>
+      </div>
+
+      <div id="lockBanner" class="alert alert-danger hidden"></div>
+
+      <h1 id="testTitleHeading">Итоговый тест по физике (11 класс)</h1>
+      <p class="muted" id="testSubtitle">
+        Охватывает § 1–§ 15: механические колебания и волны, звук, электромагнитные колебания и волны, переменный ток, трансформатор, оптика и интерференция.
+      </p>
+
+      <div class="pill-row" id="examInfoPills"></div>
+
+      <div class="rules-box">
+        <h3>⚠️ Правила и система анти-списывания (читайте внимательно!)</h3>
+        <ul id="rulesList">
+          <li><strong>Индивидуальный вариант:</strong> из банка 90 заданий каждому выдаётся уникальный набор вопросов разных форматов (выбор 1 ответа, несколько ответов, соответствие, числовой ответ, последовательность, графики).</li>
+          <li><strong>Без возврата назад:</strong> после нажатия «Далее» вернуться к предыдущему вопросу нельзя.</li>
+          <li><strong>Защита от скриншотов и нейросетей:</strong> текст защищён от копирования и покрыт персональным водяным знаком с вашим ФИО.</li>
+          <li><strong>Наказание за сворачивание / скриншот / поиск:</strong>
+            экран темнеет, списывается штраф времени, <strong>таймер начинает идти быстрее (×1.5 → ×2.0)</strong>, текущий вопрос аннулируется, а все нарушения с точным временем отправляются учителю в Telegram!
+          </li>
+        </ul>
+      </div>
+
+      <form id="startForm" autocomplete="off">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="studentName">Фамилия и Имя ученика *</label>
+            <input type="text" id="studentName" placeholder="Например: Иванов Артём" required minlength="4" maxlength="60">
+          </div>
+          <div class="form-group">
+            <label for="studentClass">Класс *</label>
+            <input type="text" id="studentClass" placeholder="Например: 11 «А»" required minlength="2" maxlength="16">
+          </div>
+          <div class="form-group full hidden" id="accessCodeGroup">
+            <label for="accessCodeInput">Код доступа от учителя *</label>
+            <input type="text" id="accessCodeInput" placeholder="Введите код, который назвал учитель" maxlength="24">
+          </div>
+        </div>
+
+        <div id="startError" class="alert alert-danger hidden"></div>
+
+        <button type="submit" id="startBtn" class="btn btn-primary btn-block">
+          🚀 Начать тест (таймер запустится сразу)
+        </button>
+      </form>
+    </section>
+
+    <!-- Screen 2: Active Exam -->
+    <section id="screenExam" class="card hidden">
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill" style="width:0%"></div>
+      </div>
+
+      <div class="q-meta">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="qCounter" class="pill" style="margin:0;">Вопрос 1 из 30</span>
+          <span id="qParagraph" class="pill" style="margin:0;background:rgba(148,163,184,0.12);border-color:rgba(148,163,184,0.25);color:#cbd5e1;">§ 1</span>
+        </div>
+        <span id="qTypeTag" class="q-type-tag">Один ответ</span>
+      </div>
+
+      <!-- Canvas Question Prompt + Diagram -->
+      <div class="canvas-wrap" id="questionCanvasWrap">
+        <canvas id="questionCanvas"></canvas>
+      </div>
+
+      <!-- Dynamic Answer Container (Single / Multi / Match / Number / Order) -->
+      <div id="answerContainer"></div>
+
+      <div class="action-footer">
+        <div id="answerHint" class="muted" style="font-size:13px;"></div>
+        <button id="nextBtn" class="btn btn-primary" disabled>Ответить и далее →</button>
+      </div>
+    </section>
+
+    <!-- Screen 3: Results -->
+    <section id="screenResult" class="card hidden">
+      <h1 id="resultHeading">Тест завершён</h1>
+      <p id="resultSub" class="muted"></p>
+
+      <div id="tgStatusBox" class="alert alert-info">
+        ⏳ Отправляем результат учителю в Telegram...
+      </div>
+
+      <div class="score-hero">
+        <div class="metric-box">
+          <div id="resScore" class="metric-val">0 / 30</div>
+          <div class="metric-label">Верных ответов</div>
+        </div>
+        <div class="metric-box">
+          <div id="resPercent" class="metric-val">0%</div>
+          <div class="metric-label">Выполнение</div>
+        </div>
+        <div class="metric-box">
+          <div id="resGrade" class="metric-val grade">—</div>
+          <div class="metric-label">Отметка (10-б. шкала)</div>
+        </div>
+      </div>
+
+      <div class="pill-row" id="resSummaryPills"></div>
+
+      <div id="resViolationBox" class="alert alert-danger hidden"></div>
+
+      <h3 style="margin:18px 0 6px;font-size:15px;">Статистика по параграфам:</h3>
+      <div id="resParaGrid" class="para-grid"></div>
+
+      <div id="retryTgWrap" class="hidden" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button id="retryTgBtn" class="btn btn-primary btn-sm">🔄 Повторить отправку в Telegram</button>
+        <button id="copyBackupBtn" class="btn btn-secondary btn-sm">📋 Скопировать код результата для учителя</button>
+      </div>
+
+      <div id="demoResultActions" class="hidden" style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button id="restartDemoBtn" class="btn btn-secondary btn-sm">🔁 Пройти демо заново</button>
+        <a href="teacher.html" class="btn btn-primary btn-sm">⚙️ Настроить отправку в Telegram</a>
+      </div>
+    </section>
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="canvas-renderer.js"></script>
+  <script src="anticheat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
