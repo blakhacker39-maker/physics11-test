@@ -5,14 +5,17 @@
   const DEFAULT_CONFIG = {
     title: "Контрольный тест по физике (§ 1–§ 15)",
     qCount: 30,
-    totalMinutes: 18,
+    totalMinutes: 20,
+    perQSec: 45,           // per-question countdown cap (0 = disabled)
+    peekMode: false,       // Hold-to-Read anti-photo curtain
+    endTs: 0,              // shared class deadline (Unix seconds; 0 = individual timer)
     maxViolations: 3,
     penaltySec: 60,        // seconds deducted per violation
     speedStep: 0.5,        // timer speed multiplier boost per violation (1.0 -> 1.5 -> 2.0)
     burnOnCheat: true,     // burn current question (0 pts) & advance on tab switch / screenshot
     singleAttempt: true,   // lock device after completion for this sessionId
     paragraphs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-    groups: [],            // optional preset group list from teacher (e.g. ["111", "112", "Т-21"])
+    groups: [],
     accessCode: "",
     sessionId: "default-demo",
     tgToken: "",
@@ -50,6 +53,9 @@
         title: parsed.t !== undefined ? parsed.t : parsed.title,
         qCount: parsed.n !== undefined ? parsed.n : parsed.qCount,
         totalMinutes: parsed.m !== undefined ? parsed.m : parsed.totalMinutes,
+        perQSec: parsed.q !== undefined ? Number(parsed.q) : parsed.perQSec,
+        peekMode: parsed.pk !== undefined ? Boolean(parsed.pk) : parsed.peekMode,
+        endTs: parsed.e !== undefined ? Number(parsed.e) : parsed.endTs,
         maxViolations: parsed.v !== undefined ? parsed.v : parsed.maxViolations,
         penaltySec: parsed.p !== undefined ? parsed.p : parsed.penaltySec,
         speedStep: parsed.s !== undefined ? parsed.s : parsed.speedStep,
@@ -253,14 +259,20 @@
     currentIndex: 0,
     answers: [],
     remainingSec: cfg.totalMinutes * 60,
+    qRemainingSec: cfg.perQSec || 0,
     speedMultiplier: 1.0,
     startedAtMs: 0,
     qStartedAtMs: 0,
     timerId: null,
+    introSyncId: null,
     lastTickMs: 0,
+    serverOffsetMs: 0,
+    clockSpoofed: false,
+    lateJoinSec: 0,
     pausedByShield: false,
     finished: false,
     forceFinishedByCheat: false,
+    timerTampered: false,
     lastTelegramHtml: "",
     lastBackupCode: "",
     antiCheat: null,
@@ -272,7 +284,53 @@
     uiNumberVal: ""
   };
 
+  function realNowMs() {
+    return Date.now() + state.serverOffsetMs;
+  }
+
+  // Verify phone clock against GitHub Pages HTTP Date header so students cannot rewind phone clock!
+  async function syncServerClock() {
+    try {
+      const resp = await fetch(window.location.pathname + "?_t=" + Date.now(), {
+        method: "HEAD",
+        cache: "no-store"
+      });
+      const dateHdr = resp.headers.get("Date");
+      if (dateHdr) {
+        const srvMs = Date.parse(dateHdr);
+        if (!Number.isNaN(srvMs)) {
+          const diff = srvMs - Date.now();
+          // Only correct/flag if device clock is off by more than 75 seconds
+          if (Math.abs(diff) > 75000) {
+            state.serverOffsetMs = diff;
+            if (diff > 75000) state.clockSpoofed = true;
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   const $ = (id) => document.getElementById(id);
+
+  function refreshIntroDeadline() {
+    if (!cfg.endTs) return;
+    const leftSec = Math.floor((cfg.endTs * 1000 - realNowMs()) / 1000);
+    const pill = $("syncDeadlinePill");
+    const endClock = new Date(cfg.endTs * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    if (leftSec <= 0) {
+      if (pill) {
+        pill.className = "pill danger";
+        pill.textContent = `⌛ Время вышло (завершён в ${endClock})`;
+      }
+      $("lockBanner").innerHTML = `⌛ <strong>Время проведения теста истекло (завершён в ${endClock}).</strong> Вход по этому QR-коду закрыт.`;
+      $("lockBanner").classList.remove("hidden");
+      $("startBtn").disabled = true;
+      $("startBtn").textContent = "Время теста вышло";
+    } else if (pill) {
+      pill.className = leftSec <= 300 ? "pill danger" : "pill warn";
+      pill.textContent = `⏱ Общий финиш в ${endClock} (осталось ${formatTime(leftSec)})`;
+    }
+  }
 
   // ==================== Init Intro Screen ====================
   function initIntro() {
@@ -310,12 +368,13 @@
 
     $("examInfoPills").innerHTML = `
       <span class="pill">🎲 ${actualQ} заданий</span>
-      <span class="pill">⏱ ${cfg.totalMinutes} мин</span>
-      <span class="pill warn">⚡ Штраф: −${cfg.penaltySec} с + ×${(1 + cfg.speedStep).toFixed(1)}</span>
-      <span class="pill danger">🛡️ Нарушений: макс. ${cfg.maxViolations}</span>
+      ${cfg.endTs ? `<span class="pill warn" id="syncDeadlinePill">⏱ Общее окно: ${cfg.totalMinutes} мин</span>` : `<span class="pill">⏱ ${cfg.totalMinutes} мин</span>`}
+      ${cfg.perQSec > 0 ? `<span class="pill warn">⏳ ${cfg.perQSec} с / вопрос</span>` : ""}
+      ${cfg.peekMode ? `<span class="pill">📸 Анти-фото шторка</span>` : ""}
+      <span class="pill danger">🛡️ Лимит нарушений: ${cfg.maxViolations}</span>
     `;
 
-    // Single-attempt device lock
+    // Check single-attempt device lock first
     const lockKey = "ph11_done_" + cfg.sessionId;
     const prevDone = localStorage.getItem(lockKey);
     if (cfg.singleAttempt && !cfg.isDemo && prevDone) {
@@ -326,6 +385,12 @@
         $("startBtn").disabled = true;
         $("startBtn").textContent = "Попытка уже использована";
       } catch (_) {}
+    }
+
+    if (cfg.endTs) {
+      syncServerClock().then(() => refreshIntroDeadline());
+      refreshIntroDeadline();
+      state.introSyncId = setInterval(refreshIntroDeadline, 1000);
     }
   }
 
@@ -365,6 +430,27 @@
       }
     }
 
+    // Enforce shared class deadline if active: late joiners get ONLY remaining window time!
+    let startSec = cfg.totalMinutes * 60;
+    state.lateJoinSec = 0;
+    if (cfg.endTs) {
+      const windowLeft = Math.floor((cfg.endTs * 1000 - realNowMs()) / 1000);
+      if (windowLeft <= 5) {
+        errEl.textContent = "Время проведения теста уже вышло!";
+        errEl.classList.remove("hidden");
+        refreshIntroDeadline();
+        return;
+      }
+      if (windowLeft < startSec) {
+        state.lateJoinSec = startSec - windowLeft;
+        startSec = windowLeft;
+      }
+    }
+    if (state.introSyncId) {
+      clearInterval(state.introSyncId);
+      state.introSyncId = null;
+    }
+
     state.studentGroup = grp;
     state.studentLastName = last;
     state.studentFirstName = first;
@@ -372,9 +458,10 @@
     state.variant = buildStudentVariant(bank.questions, cfg.paragraphs, cfg.qCount);
     state.currentIndex = 0;
     state.answers = [];
-    state.remainingSec = cfg.totalMinutes * 60;
+    state.remainingSec = startSec;
+    state.qRemainingSec = cfg.perQSec || 0;
     state.speedMultiplier = 1.0;
-    state.startedAtMs = Date.now();
+    state.startedAtMs = realNowMs();
     state.lastTickMs = Date.now();
     state.finished = false;
     state.forceFinishedByCheat = false;
@@ -409,11 +496,44 @@
     state.lastTickMs = now;
 
     state.remainingSec -= dt * state.speedMultiplier;
+
+    // Hard sync ceiling: never allow remainingSec to exceed the shared class end time
+    if (cfg.endTs) {
+      const hardLeft = (cfg.endTs * 1000 - realNowMs()) / 1000;
+      if (hardLeft < state.remainingSec) state.remainingSec = hardLeft;
+    }
+
+    // Optional per-question countdown cap (also accelerates on violations!)
+    if (cfg.perQSec > 0 && !state.pausedByShield) {
+      state.qRemainingSec -= dt * state.speedMultiplier;
+      const qEl = $("qPerTimer");
+      if (qEl) {
+        const qs = Math.max(0, Math.ceil(state.qRemainingSec));
+        qEl.textContent = `⏳ ${qs}с`;
+        qEl.classList.toggle("danger", qs <= 10);
+      }
+      if (state.qRemainingSec <= 0) {
+        const q = state.variant[state.currentIndex];
+        if (q) {
+          state.answers.push({
+            q,
+            isCorrect: false,
+            score: 0,
+            timeSpentSec: cfg.perQSec,
+            burned: false,
+            timedOut: true
+          });
+          state.currentIndex++;
+          renderCurrentQuestion();
+        }
+      }
+    }
+
     updateHud();
 
     if (state.remainingSec <= 0) {
       state.remainingSec = 0;
-      finishExam("Время вышло!");
+      finishExam(cfg.endTs ? "Общее время урока вышло!" : "Время вышло!");
     }
   }
 
@@ -512,6 +632,7 @@
 
     const q = state.variant[state.currentIndex];
     state.qStartedAtMs = Date.now();
+    state.qRemainingSec = cfg.perQSec || 0;
     state.uiSingle = null;
     state.uiMulti = new Set();
     state.uiMatchSelectedLeft = null;
@@ -525,6 +646,23 @@
     $("qParagraph").textContent = `§ ${q.p}`;
     $("qTypeTag").textContent = TYPE_LABELS[q.t] || "Задание";
     $("nextBtn").textContent = state.currentIndex === total - 1 ? "Завершить тест ✓" : "Ответить и далее →";
+
+    const qPerEl = $("qPerTimer");
+    if (qPerEl) {
+      if (cfg.perQSec > 0) {
+        qPerEl.classList.remove("hidden", "danger");
+        qPerEl.textContent = `⏳ ${cfg.perQSec}с`;
+      } else {
+        qPerEl.classList.add("hidden");
+      }
+    }
+
+    // Reset Anti-Photo Hold-to-Read Curtain for this question
+    const curtain = $("peekCurtain");
+    if (curtain) {
+      curtain.classList.remove("peeking");
+      curtain.classList.toggle("hidden", !cfg.peekMode);
+    }
 
     const wrapW = getSafeCanvasWidth();
     const wm = getWatermark();
@@ -811,8 +949,11 @@
     $("nextBtn").disabled = true;
 
     // Anti-tamper wall-clock check: catches anyone who froze setInterval in Console!
-    const wallElapsedSec = (Date.now() - state.startedAtMs) / 1000;
-    if (wallElapsedSec > cfg.totalMinutes * 60 + 5) {
+    const wallElapsedSec = (realNowMs() - state.startedAtMs) / 1000;
+    const allowedSec = cfg.endTs
+      ? Math.max(0, (cfg.endTs * 1000 - state.startedAtMs) / 1000)
+      : cfg.totalMinutes * 60;
+    if (wallElapsedSec > allowedSec + 5) {
       state.timerTampered = true;
       finishExam("Превышено реальное время теста!");
       return;
@@ -886,7 +1027,7 @@
     const burnedCount = state.answers.filter((a) => a.burned).length;
     const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
     const grade = calcBelarusGrade(pct);
-    const elapsedSec = Math.round((Date.now() - state.startedAtMs) / 1000);
+    const elapsedSec = Math.max(0, Math.round((realNowMs() - state.startedAtMs) / 1000));
 
     const times = state.answers.filter((a) => !a.burned).map((a) => a.timeSpentSec);
     const avgSec = times.length ? (times.reduce((s, x) => s + x, 0) / times.length).toFixed(1) : "0";
@@ -973,8 +1114,9 @@
       `🏫 <b>Группа:</b> ${escapeHtml(state.studentGroup)}`,
       `❌ <b>Ошибок:</b> <b>${errorCount}</b> из ${total}`,
       `✅ <b>Верно:</b> ${correctCount}/${total} (${pct}%) • <b>Отметка: ${grade}</b>`,
-      `⏱ <b>Время:</b> ${formatTime(elapsedSec)} (ср. ${avgSec} с, макс. ${maxSec} с) • Таймер: ×${state.speedMultiplier.toFixed(1)}`,
+      `⏱ <b>Время:</b> ${formatTime(elapsedSec)} (ср. ${avgSec} с, макс. ${maxSec} с) • Таймер: ×${state.speedMultiplier.toFixed(1)}` + (state.lateJoinSec >= 60 ? ` • Опоздание входа: +${Math.round(state.lateJoinSec / 60)} мин` : ""),
       `🛡️ <b>Анти-чит (${violations.length}/${cfg.maxViolations}):</b> ${state.forceFinishedByCheat ? "🔴 ПРЕРВАН" : violations.length ? "🟡 НАРУШЕНИЯ" : "🟢 ЧИСТО"} • Риск ИИ: ${aiRisk}`,
+      state.clockSpoofed ? `🚨 <b>ВНИМАНИЕ: на телефоне скручены часы (синхронизировано по серверу)!</b>` : "",
       state.timerTampered ? `🚨 <b>ВНИМАНИЕ: обнаружена попытка заморозить таймер через консоль!</b>` : "",
       burnedCount ? `🔥 Сожжено вопросов при сворачивании: ${burnedCount}` : "",
       violations.length ? violText : "",
@@ -1040,6 +1182,32 @@
 
   $("startForm").addEventListener("submit", startExam);
   $("nextBtn").addEventListener("click", submitCurrentAnswer);
+
+  // Anti-Photo Hold-to-Read Curtain listeners (question visible ONLY while holding finger/mouse!)
+  (function bindPeekCurtain() {
+    const curtain = $("peekCurtain");
+    if (!curtain) return;
+    const showQ = (e) => {
+      if (!cfg.peekMode) return;
+      if (e.touches && e.touches.length >= 2) {
+        curtain.classList.remove("peeking");
+        return;
+      }
+      curtain.classList.add("peeking");
+    };
+    const hideQ = () => {
+      curtain.classList.remove("peeking");
+    };
+    curtain.addEventListener("pointerdown", showQ);
+    curtain.addEventListener("pointerup", hideQ);
+    curtain.addEventListener("pointercancel", hideQ);
+    curtain.addEventListener("pointerleave", hideQ);
+    curtain.addEventListener("touchstart", showQ, { passive: true });
+    curtain.addEventListener("touchend", hideQ);
+    curtain.addEventListener("touchcancel", hideQ);
+    window.addEventListener("blur", hideQ);
+    document.addEventListener("visibilitychange", hideQ);
+  })();
   $("retryTgBtn").addEventListener("click", () => sendToTelegram(state.lastTelegramHtml));
   $("copyBackupBtn").addEventListener("click", () => {
     navigator.clipboard.writeText(state.lastBackupCode).then(() => {

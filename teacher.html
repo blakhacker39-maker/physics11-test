@@ -139,9 +139,19 @@
           <select id="cfgMinutes">
             <option value="12">12 минут (жёсткий темп)</option>
             <option value="15">15 минут</option>
-            <option value="18" selected>18 минут (оптимально на 30 вопр.)</option>
-            <option value="20">20 минут</option>
+            <option value="18">18 минут</option>
+            <option value="20" selected>20 минут (рекомендуется для общего окна)</option>
             <option value="25">25 минут</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgPerQSec">Лимит времени на 1 вопрос (анти-гугл)</label>
+          <select id="cfgPerQSec">
+            <option value="0">Без лимита на отдельный вопрос</option>
+            <option value="35">35 секунд на вопрос (жёсткий)</option>
+            <option value="45" selected>45 секунд на вопрос (рекомендуется)</option>
+            <option value="60">60 секунд на вопрос</option>
           </select>
         </div>
 
@@ -186,11 +196,19 @@
       </div>
 
       <div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 16px;">
-        <label class="check-item" style="flex:1;min-width:260px;">
-          <input type="checkbox" id="cfgBurnOnCheat" checked>
-          <span>🔥 Сжигать текущий вопрос (0 б.) при сворачивании/скриншоте</span>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgSyncWindow" checked>
+          <span>⏱ Общее окно для всех (кто зашёл позже — тому меньше времени!)</span>
         </label>
-        <label class="check-item" style="flex:1;min-width:260px;">
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgPeekMode" checked>
+          <span>📸 Анти-фото шторка (вопрос виден только пока палец зажат на экране)</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgBurnOnCheat" checked>
+          <span>🔥 Сжигать вопрос (0 б.) при сворачивании/скриншоте</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
           <input type="checkbox" id="cfgSingleAttempt" checked>
           <span>🔒 Запретить повторную попытку с того же устройства</span>
         </label>
@@ -207,9 +225,12 @@
       </div>
       <div id="paraCheckboxes" class="check-grid"></div>
 
-      <div style="margin-top:16px;">
-        <button type="button" id="generateBtn" class="btn btn-primary btn-block">
-          ✨ Сгенерировать ссылку и QR-код для учеников
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="startClassNowBtn" class="btn btn-success" style="flex:2;min-width:240px;">
+          🚀 ЗАПУСТИТЬ УРОК СЕЙЧАС (общий отсчёт + новый QR на доску)
+        </button>
+        <button type="button" id="generateBtn" class="btn btn-primary" style="flex:1;min-width:200px;">
+          ✨ Обновить ссылку и QR
         </button>
       </div>
     </section>
@@ -217,6 +238,7 @@
     <!-- Step 3: Generated Link & QR Code (Always visible & updates live!) -->
     <section id="outputCard" class="card">
       <h2><span class="step-badge">3</span> Готовая ссылка и QR-код для класса</h2>
+      <div id="syncWindowStatus" class="alert alert-info hidden" style="margin-top:0;"></div>
       <div id="qrModeBadge" class="alert alert-warn" style="margin-top:0;">
         ⚠️ Сейчас ссылка в демо-режиме — вставьте Bot Token и Chat ID в Шаге 1, и QR-код автоматически обновится для вашего бота!
       </div>
@@ -239,11 +261,12 @@
 
     <!-- Fullscreen QR Modal for Classroom Screen -->
     <div id="qrModal" class="shield-overlay hidden" style="background:rgba(5,9,22,0.96);cursor:pointer;">
-      <div style="background:#fff;color:#0f172a;padding:28px;border-radius:20px;text-align:center;max-width:92vw;max-height:92vh;" onclick="event.stopPropagation()">
-        <div id="qrModalTitle" style="font-size:20px;font-weight:800;margin-bottom:14px;">Сканируйте QR-код камерой телефона</div>
-        <div id="qrModalSvg" style="width:min(70vw, 440px);height:min(70vw, 440px);margin:0 auto;"></div>
+      <div style="background:#fff;color:#0f172a;padding:28px;border-radius:20px;text-align:center;max-width:92vw;max-height:94vh;" onclick="event.stopPropagation()">
+        <div id="qrModalTitle" style="font-size:20px;font-weight:800;margin-bottom:8px;">Сканируйте QR-код камерой телефона</div>
+        <div id="qrModalCountdown" class="hidden" style="font-size:24px;font-weight:900;color:#dc2626;font-variant-numeric:tabular-nums;margin-bottom:10px;">⏱ Осталось: 20:00</div>
+        <div id="qrModalSvg" style="width:min(68vw, 420px);height:min(68vw, 420px);margin:0 auto;"></div>
         <div id="qrModalSub" style="margin-top:12px;font-size:14px;color:#475569;"></div>
-        <button type="button" id="closeQrModalBtn" class="btn btn-primary btn-sm" style="margin-top:16px;">Закрыть</button>
+        <button type="button" id="closeQrModalBtn" class="btn btn-primary btn-sm" style="margin-top:14px;">Закрыть</button>
       </div>
     </div>
 

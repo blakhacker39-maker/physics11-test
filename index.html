@@ -117,14 +117,19 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span id="qCounter" class="pill" style="margin:0;">Вопрос 1 из 30</span>
           <span id="qParagraph" class="pill" style="margin:0;background:rgba(148,163,184,0.12);border-color:rgba(148,163,184,0.25);color:#cbd5e1;">§ 1</span>
+          <span id="qPerTimer" class="q-timer-bar hidden">⏳ 45с</span>
         </div>
         <span id="qTypeTag" class="q-type-tag">Один ответ</span>
       </div>
 
-      <!-- Canvas Question Prompt + Diagram (with protective non-selectable overlay) -->
+      <!-- Canvas Question Prompt + Diagram (with protective non-selectable overlay & optional Anti-Photo Peek Curtain) -->
       <div class="canvas-wrap" id="questionCanvasWrap">
         <canvas id="questionCanvas"></canvas>
         <div class="canvas-guard" aria-hidden="true"></div>
+        <div id="peekCurtain" class="peek-curtain hidden">
+          <div class="peek-curtain-title">👁️ Зажмите и держите, чтобы читать вопрос</div>
+          <div class="peek-curtain-sub">Отпустите палец — текст мгновенно скроется (защита от фото и скриншотов)</div>
+        </div>
       </div>
 
       <!-- Dynamic Answer Container (Single / Multi / Match / Number / Order) -->

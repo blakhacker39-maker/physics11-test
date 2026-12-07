@@ -353,6 +353,52 @@
   const bank = window.PhysicsBank.getAll();
 
   let currentSessionId = "s" + Date.now().toString(36);
+  let classEndTs = 0; // Unix timestamp (seconds) when shared class window ends
+  let syncTickId = null;
+
+  function formatCountdown(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+  }
+
+  function updateSyncStatusDisplays() {
+    const statusBox = $("syncWindowStatus");
+    const modalCd = $("qrModalCountdown");
+    const syncOn = $("cfgSyncWindow") && $("cfgSyncWindow").checked;
+
+    if (!syncOn || !classEndTs) {
+      if (statusBox) statusBox.classList.add("hidden");
+      if (modalCd) modalCd.classList.add("hidden");
+      return;
+    }
+
+    const leftSec = classEndTs - Math.floor(Date.now() / 1000);
+    const endClock = new Date(classEndTs * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+    if (statusBox) {
+      statusBox.classList.remove("hidden");
+      if (leftSec > 0) {
+        statusBox.className = "alert alert-info";
+        statusBox.innerHTML = `⏱ <strong>Единый старт урока активен до ${endClock}</strong> — осталось <strong>${formatCountdown(leftSec)}</strong>. Кто зайдёт позже, получит меньше времени; по истечении тест закроется у всех сразу.`;
+      } else {
+        statusBox.className = "alert alert-danger";
+        statusBox.innerHTML = `⌛ <strong>Окно урока завершилось в ${endClock}.</strong> Старый QR-код больше не пускает учеников. Для новой группы нажмите <strong>«🚀 ЗАПУСТИТЬ УРОК СЕЙЧАС»</strong>.`;
+      }
+    }
+
+    if (modalCd) {
+      modalCd.classList.remove("hidden");
+      if (leftSec > 0) {
+        modalCd.style.color = leftSec <= 120 ? "#dc2626" : "#0f172a";
+        modalCd.textContent = `⏱ До конца теста: ${formatCountdown(leftSec)} (до ${endClock})`;
+      } else {
+        modalCd.style.color = "#dc2626";
+        modalCd.textContent = `⌛ Время вышло! Тест закрыт.`;
+      }
+    }
+  }
 
   function loadSavedPrefs() {
     try {
@@ -551,16 +597,25 @@
     // Compact keys keep the QR code small, clean, and fast to scan from classroom distance
     const defaultTitle = "Контрольный тест по физике (§ 1–§ 15)";
     const titleVal = $("cfgTitle").value.trim();
+    const totalMin = Number($("cfgMinutes").value);
+    const syncOn = $("cfgSyncWindow") && $("cfgSyncWindow").checked;
+    if (syncOn && !classEndTs) {
+      classEndTs = Math.floor(Date.now() / 1000) + totalMin * 60;
+    }
+
     const cfgObj = {
       n: Number($("cfgQCount").value),
-      m: Number($("cfgMinutes").value),
+      m: totalMin,
       v: Number($("cfgMaxViol").value),
       p: Number($("cfgPenalty").value),
       s: Number($("cfgSpeedStep").value),
       b: $("cfgBurnOnCheat").checked ? 1 : 0,
       a: $("cfgSingleAttempt").checked ? 1 : 0,
+      q: Number($("cfgPerQSec").value) || 0,
+      pk: $("cfgPeekMode").checked ? 1 : 0,
       i: currentSessionId
     };
+    if (syncOn && classEndTs) cfgObj.e = classEndTs;
     if (titleVal && titleVal !== defaultTitle) cfgObj.t = titleVal;
     if (paragraphs.length < 15) cfgObj.r = paragraphs;
 
@@ -605,25 +660,67 @@
       $("qrSvgHolder").innerHTML = `<div style="color:#dc2626;font-size:13px;">Ссылка слишком длинная для QR — сократите название или список групп.</div>`;
     }
 
+    updateSyncStatusDisplays();
+    if (!syncTickId) {
+      syncTickId = setInterval(updateSyncStatusDisplays, 1000);
+    }
+
     if (!silent) {
       $("outputCard").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
-  $("generateBtn").addEventListener("click", () => generateStudentLink(false));
+  function openFullscreenQrModal() {
+    const url = $("generatedUrlBox").textContent;
+    const svg = window.MiniQR ? window.MiniQR.toSvg(url, 4) : null;
+    if (!svg) return;
+    $("qrModalSvg").innerHTML = svg;
+    $("qrModalTitle").textContent = $("cfgTitle").value.trim() || "Тест по физике (§ 1–§ 15)";
+    const code = $("cfgAccessCode").value.trim();
+    $("qrModalSub").textContent = code ? `Код доступа: ${code}` : "Отсканируйте камерой телефона одновременно — время идёт для всех сразу!";
+    updateSyncStatusDisplays();
+    $("qrModal").classList.remove("hidden");
+  }
+
+  $("startClassNowBtn").addEventListener("click", () => {
+    const totalMin = Number($("cfgMinutes").value) || 20;
+    currentSessionId = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+    $("cfgSyncWindow").checked = true;
+    classEndTs = Math.floor(Date.now() / 1000) + totalMin * 60;
+    generateStudentLink(true);
+    openFullscreenQrModal();
+  });
+
+  $("generateBtn").addEventListener("click", () => {
+    if ($("cfgSyncWindow").checked) {
+      const totalMin = Number($("cfgMinutes").value) || 20;
+      if (!classEndTs || classEndTs <= Math.floor(Date.now() / 1000)) {
+        classEndTs = Math.floor(Date.now() / 1000) + totalMin * 60;
+      }
+    }
+    generateStudentLink(false);
+  });
   $("newSessionBtn").addEventListener("click", () => {
     currentSessionId = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    if ($("cfgSyncWindow").checked) {
+      classEndTs = Math.floor(Date.now() / 1000) + (Number($("cfgMinutes").value) || 20) * 60;
+    }
     generateStudentLink(true);
   });
 
   // Auto-update QR live whenever any setting or Telegram field changes
-  ["tgToken", "tgChatId", "workerUrl", "cfgTitle", "cfgQCount", "cfgMinutes", "cfgMaxViol",
-   "cfgPenalty", "cfgSpeedStep", "cfgAccessCode", "cfgGroups", "cfgBurnOnCheat", "cfgSingleAttempt"]
+  ["tgToken", "tgChatId", "workerUrl", "cfgTitle", "cfgQCount", "cfgMinutes", "cfgPerQSec", "cfgMaxViol",
+   "cfgPenalty", "cfgSpeedStep", "cfgAccessCode", "cfgGroups", "cfgSyncWindow", "cfgPeekMode", "cfgBurnOnCheat", "cfgSingleAttempt"]
     .forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.addEventListener("input", () => generateStudentLink(true));
-      el.addEventListener("change", () => generateStudentLink(true));
+      el.addEventListener("change", () => {
+        if (id === "cfgMinutes" && $("cfgSyncWindow").checked) {
+          classEndTs = Math.floor(Date.now() / 1000) + (Number($("cfgMinutes").value) || 20) * 60;
+        }
+        generateStudentLink(true);
+      });
     });
   document.addEventListener("change", (e) => {
     if (e.target && e.target.classList && e.target.classList.contains("para-cb")) {
@@ -635,16 +732,7 @@
   });
 
   // Fullscreen QR Modal + PNG Download
-  $("fullscreenQrBtn").addEventListener("click", () => {
-    const url = $("generatedUrlBox").textContent;
-    const svg = window.MiniQR ? window.MiniQR.toSvg(url, 4) : null;
-    if (!svg) return;
-    $("qrModalSvg").innerHTML = svg;
-    $("qrModalTitle").textContent = $("cfgTitle").value.trim() || "Тест по физике (§ 1–§ 15)";
-    const code = $("cfgAccessCode").value.trim();
-    $("qrModalSub").textContent = code ? `Код доступа: ${code}` : "Отсканируйте камерой телефона и введите группу, фамилию и имя";
-    $("qrModal").classList.remove("hidden");
-  });
+  $("fullscreenQrBtn").addEventListener("click", openFullscreenQrModal);
   $("closeQrModalBtn").addEventListener("click", () => $("qrModal").classList.add("hidden"));
   $("qrModal").addEventListener("click", () => $("qrModal").classList.add("hidden"));
 
