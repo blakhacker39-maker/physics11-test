@@ -8,24 +8,35 @@
 </head>
 <body>
   <div class="app-shell wide">
-    <!-- Teacher Login Gate -->
-    <section id="authGate" class="card" style="max-width:440px;margin:48px auto;">
+    <!-- Teacher Login Gate (Telegram OTP + First-Time Setup) -->
+    <section id="authGate" class="card" style="max-width:460px;margin:40px auto;">
       <div style="text-align:center;margin-bottom:16px;">
         <div class="brand-icon" style="margin:0 auto 12px;width:52px;height:52px;font-size:24px;">🔐</div>
-        <h1 style="font-size:21px;margin-bottom:6px;">Панель преподавателя</h1>
-        <p class="muted" style="margin:0;">Введите логин и пароль для управления тестом и просмотра QR-кода.</p>
+        <h1 style="font-size:21px;margin-bottom:6px;">Вход преподавателя</h1>
+        <p id="authSubtitle" class="muted" style="margin:0;">
+          Нажмите кнопку ниже — новый одноразовый логин и пароль придут вам в Telegram.
+        </p>
       </div>
+
+      <!-- OTP Request Box (shown when Telegram is configured) -->
+      <div id="otpBox" class="hidden" style="margin-bottom:14px;">
+        <button type="button" id="sendOtpBtn" class="btn btn-success btn-block">
+          📨 Отправить одноразовый логин и пароль в Telegram
+        </button>
+        <div id="otpStatus" class="muted" style="text-align:center;margin-top:8px;font-size:13px;"></div>
+      </div>
+
       <form id="authForm" autocomplete="off">
         <div class="form-group" style="margin-bottom:12px;">
-          <label for="authLogin">Логин</label>
-          <input type="text" id="authLogin" placeholder="Введите логин" required autocomplete="username">
+          <label for="authLogin" id="authLoginLabel">Одноразовый логин</label>
+          <input type="text" id="authLogin" placeholder="Введите логин" required autocomplete="off">
         </div>
         <div class="form-group" style="margin-bottom:14px;">
-          <label for="authPass">Пароль</label>
-          <input type="password" id="authPass" placeholder="Введите пароль" required autocomplete="current-password">
+          <label for="authPass" id="authPassLabel">Одноразовый пароль</label>
+          <input type="password" id="authPass" placeholder="Введите пароль" required autocomplete="off">
         </div>
         <div id="authError" class="alert alert-danger hidden">Неверный логин или пароль.</div>
-        <button type="submit" class="btn btn-primary btn-block">Войти</button>
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary btn-block">Войти в панель</button>
       </form>
     </section>
 
@@ -72,6 +83,17 @@
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
         <button type="button" id="testTgBtn" class="btn btn-success btn-sm">📨 Отправить тестовое сообщение себе</button>
         <span id="tgTestStatus" class="muted"></span>
+      </div>
+
+      <!-- Personal Admin Bookmark Link (for Telegram OTP login from any device) -->
+      <div id="adminLinkWrap" class="alert alert-success hidden" style="margin-top:14px;">
+        <strong>🔐 Включён одноразовый вход через Telegram!</strong><br>
+        <span style="font-size:13px;">При следующем входе в панель старый пароль больше не нужен — при нажатии кнопки вам в Telegram каждый раз будут прилетать новые случайные логин и пароль на 3 минуты.</span>
+        <div style="margin-top:8px;font-size:13px;">
+          <strong>Ваша личная ссылка-закладка</strong> (чтобы входить через Telegram OTP с любого ПК или телефона — никому не показывайте):
+        </div>
+        <div class="code-box" id="adminBookmarkBox" style="margin-top:6px;max-height:74px;"></div>
+        <button type="button" id="copyAdminLinkBtn" class="btn btn-secondary btn-sm" style="margin-top:8px;">📋 Скопировать личную ссылку для входа</button>
       </div>
 
       <details style="margin-top:14px;">

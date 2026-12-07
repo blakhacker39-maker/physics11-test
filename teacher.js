@@ -6,6 +6,101 @@
   const AUTH_HASH = "913a675baa93c6c1e6a837b92200e02230dd60731596e138f267fd3f8b3ed35e";
   const AUTH_SALT = "PH11_AUTH_V1";
   const AUTH_SESSION_KEY = "ph11_teacher_auth_ok";
+  const AUTH_LOCK_KEY = "ph11_auth_lock_v1";
+  const STORAGE_KEY = "ph11_teacher_prefs_v1";
+
+  function checkBruteLock() {
+    try {
+      const info = JSON.parse(localStorage.getItem(AUTH_LOCK_KEY) || "{}");
+      if (info.until && Date.now() < info.until) {
+        return Math.ceil((info.until - Date.now()) / 1000);
+      }
+    } catch (_) {}
+    return 0;
+  }
+
+  function recordFailedAuth() {
+    try {
+      const info = JSON.parse(localStorage.getItem(AUTH_LOCK_KEY) || "{}");
+      const fails = (info.fails || 0) + 1;
+      const until = fails >= 5 ? Date.now() + 5 * 60 * 1000 : 0;
+      localStorage.setItem(AUTH_LOCK_KEY, JSON.stringify({ fails: fails >= 5 ? 0 : fails, until }));
+      return until > 0;
+    } catch (_) { return false; }
+  }
+
+  function clearFailedAuth() {
+    try { localStorage.removeItem(AUTH_LOCK_KEY); } catch (_) {}
+  }
+
+  // Telegram OTP runtime state (only salted hash is held in memory, never plaintext!)
+  const otpState = {
+    hash: "",
+    expiresAt: 0,
+    attemptsLeft: 0,
+    cooldownUntil: 0
+  };
+
+  function getStoredTgCreds() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      const token = (saved.tgToken || "").trim();
+      const chatId = (saved.tgChatId || "").trim();
+      const workerUrl = (saved.workerUrl || "").trim();
+      if (workerUrl) return { workerUrl, token: "", chatId: "" };
+      if (token && chatId && !chatId.startsWith("@")) return { workerUrl: "", token, chatId };
+    } catch (_) {}
+    return null;
+  }
+
+  // Support personal admin bookmark link (#adm=...) to bind OTP on a new device, wiping URL immediately!
+  function consumeAdminBookmarkFromUrl() {
+    const m = (window.location.hash || "").match(/adm=([^&]+)/);
+    if (!m) return;
+    try {
+      const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      const bin = atob(b64 + pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const adm = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+      const prev = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      if (adm.tk) prev.tgToken = adm.tk;
+      if (adm.ci) prev.tgChatId = adm.ci;
+      if (adm.w) prev.workerUrl = adm.w;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prev));
+    } catch (_) {}
+    try {
+      window.history.replaceState(null, "", window.location.pathname || "./teacher.html");
+    } catch (_) {}
+  }
+
+  function randomString(len, alphabet) {
+    const arr = new Uint32Array(len);
+    window.crypto.getRandomValues(arr);
+    let out = "";
+    for (let i = 0; i < len; i++) out += alphabet[arr[i] % alphabet.length];
+    return out;
+  }
+
+  function refreshAuthGateMode() {
+    const creds = getStoredTgCreds();
+    if (creds) {
+      $("otpBox").classList.remove("hidden");
+      $("authSubtitle").textContent = "Для защиты от перехвата каждый вход выполняется по новому одноразовому логину и паролю, отправленному в ваш Telegram.";
+      $("authLoginLabel").textContent = "Одноразовый логин из Telegram";
+      $("authPassLabel").textContent = "Одноразовый пароль из Telegram";
+      $("authLogin").placeholder = "Придёт в Telegram";
+      $("authPass").placeholder = "Придёт в Telegram";
+    } else {
+      $("otpBox").classList.add("hidden");
+      $("authSubtitle").textContent = "Первичная настройка: введите стартовые логин и пароль, чтобы привязать Telegram. После привязки вход станет одноразовым через вашего бота.";
+      $("authLoginLabel").textContent = "Стартовый логин";
+      $("authPassLabel").textContent = "Стартовый пароль";
+      $("authLogin").placeholder = "Введите логин";
+      $("authPass").placeholder = "Введите пароль";
+    }
+  }
 
   // Pure-JS SHA-256 fallback (works even on non-HTTPS/file://) + WebCrypto when available
   async function sha256Hex(str) {
@@ -70,19 +165,145 @@
       loadSavedPrefs();
       generateStudentLink(true);
     }
+    updateAdminBookmarkUI();
   }
+
+  // Generate & send fresh random one-time login + password straight to teacher's Telegram
+  $("sendOtpBtn").addEventListener("click", async () => {
+    const creds = getStoredTgCreds();
+    const status = $("otpStatus");
+    if (!creds) {
+      refreshAuthGateMode();
+      return;
+    }
+    const now = Date.now();
+    if (now < otpState.cooldownUntil) {
+      const wait = Math.ceil((otpState.cooldownUntil - now) / 1000);
+      status.textContent = `⏳ Подождите ${wait} сек перед повторным запросом.`;
+      status.style.color = "#fde68a";
+      return;
+    }
+
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    const digits = "23456789";
+    const allChars = letters + digits + "!@#$%";
+    const randLogin = randomString(3, letters) + "-" + randomString(4, letters + digits);
+    const randPass = randomString(10, allChars);
+
+    otpState.hash = await sha256Hex(`OTP::${randLogin.toLowerCase()}::${randPass}`);
+    otpState.expiresAt = now + 3 * 60 * 1000; // 3 minutes TTL
+    otpState.attemptsLeft = 3;
+    otpState.cooldownUntil = now + 15 * 1000;
+
+    status.textContent = "⏳ Отправляем одноразовый логин и пароль в Telegram...";
+    status.style.color = "#93c5fd";
+
+    const timeStr = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const otpHtml = [
+      `🔐 <b>Одноразовый вход в панель преподавателя</b>`,
+      `🕒 Время запроса: ${timeStr}`,
+      ``,
+      `👤 <b>Логин:</b> <code>${randLogin}</code>`,
+      `🔑 <b>Пароль:</b> <code>${randPass}</code>`,
+      ``,
+      `⏳ Действует <b>3 минуты</b> (нажмите на логин или пароль, чтобы скопировать).`,
+      `<i>Если вход запрашивали не вы — просто проигнорируйте это сообщение.</i>`
+    ].join("\n");
+
+    try {
+      let ok = false;
+      if (creds.workerUrl) {
+        const r = await fetch(creds.workerUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: otpHtml, parse_mode: "HTML" })
+        });
+        ok = r.ok;
+      } else {
+        const form = new URLSearchParams();
+        form.append("chat_id", creds.chatId);
+        form.append("text", otpHtml);
+        form.append("parse_mode", "HTML");
+        const r = await fetch(`https://api.telegram.org/bot${creds.token}/sendMessage`, {
+          method: "POST",
+          body: form
+        });
+        const d = await r.json();
+        ok = Boolean(r.ok && d && d.ok);
+      }
+      if (!ok) throw new Error("Telegram не принял запрос");
+      status.textContent = "✅ Новые логин и пароль отправлены вам в Telegram! Действуют 3 минуты.";
+      status.style.color = "#6ee7b7";
+      $("authLogin").value = "";
+      $("authPass").value = "";
+      $("authLogin").focus();
+    } catch (err) {
+      otpState.hash = "";
+      otpState.cooldownUntil = 0;
+      status.textContent = "❌ Не удалось отправить код в Telegram (" + err.message + ").";
+      status.style.color = "#fca5a5";
+    }
+  });
 
   $("authForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const login = $("authLogin").value.trim().toLowerCase();
     const pass = $("authPass").value;
+    const creds = getStoredTgCreds();
+    const errEl = $("authError");
+
+    const lockLeft = checkBruteLock();
+    if (lockLeft > 0) {
+      errEl.textContent = `🔒 Слишком много неверных попыток. Повторите через ${lockLeft} сек.`;
+      errEl.classList.remove("hidden");
+      return;
+    }
+
+    if (creds) {
+      // Strictly Telegram OTP mode once Telegram is linked!
+      if (!otpState.hash || Date.now() > otpState.expiresAt) {
+        errEl.textContent = "Сначала нажмите зелёную кнопку выше, чтобы получить свежий одноразовый логин и пароль в Telegram.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (otpState.attemptsLeft <= 0) {
+        otpState.hash = "";
+        errEl.textContent = "Превышено число попыток. Запросите новый одноразовый код в Telegram.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      const otpDigest = await sha256Hex(`OTP::${login}::${pass}`);
+      if (otpDigest === otpState.hash) {
+        otpState.hash = "";
+        otpState.expiresAt = 0;
+        clearFailedAuth();
+        errEl.classList.add("hidden");
+        sessionStorage.setItem(AUTH_SESSION_KEY, "1");
+        unlockDashboard();
+      } else {
+        otpState.attemptsLeft--;
+        recordFailedAuth();
+        errEl.textContent = `Неверный одноразовый логин или пароль (осталось попыток: ${otpState.attemptsLeft}).`;
+        errEl.classList.remove("hidden");
+        $("authPass").value = "";
+        $("authPass").focus();
+      }
+      return;
+    }
+
+    // Initial first-time setup (before Telegram is linked on this device)
     const digest = await sha256Hex(`${AUTH_SALT}::${login}::${pass}`);
     if (digest === AUTH_HASH) {
-      $("authError").classList.add("hidden");
+      clearFailedAuth();
+      errEl.classList.add("hidden");
       sessionStorage.setItem(AUTH_SESSION_KEY, "1");
       unlockDashboard();
     } else {
-      $("authError").classList.remove("hidden");
+      const locked = recordFailedAuth();
+      errEl.textContent = locked
+        ? "🔒 Слишком много неверных попыток. Вход заблокирован на 5 минут."
+        : "Неверный логин или пароль.";
+      errEl.classList.remove("hidden");
       $("authPass").value = "";
       $("authPass").focus();
     }
@@ -90,13 +311,16 @@
 
   $("logoutBtn").addEventListener("click", () => {
     sessionStorage.removeItem(AUTH_SESSION_KEY);
+    otpState.hash = "";
     $("teacherApp").classList.add("hidden");
     $("authGate").classList.remove("hidden");
+    $("authLogin").value = "";
     $("authPass").value = "";
+    $("otpStatus").textContent = "";
+    refreshAuthGateMode();
   });
 
   const bank = window.PhysicsBank.getAll();
-  const STORAGE_KEY = "ph11_teacher_prefs_v1";
 
   let currentSessionId = "s" + Date.now().toString(36);
 
@@ -111,6 +335,32 @@
     } catch (_) {}
   }
 
+  function updateAdminBookmarkUI() {
+    const creds = getStoredTgCreds();
+    const wrap = $("adminLinkWrap");
+    if (!wrap) return;
+    if (!creds) {
+      wrap.classList.add("hidden");
+      return;
+    }
+    const payload = creds.workerUrl ? { w: creds.workerUrl } : { tk: creds.token, ci: creds.chatId };
+    const encoded = encodeConfig(payload);
+    const base = new URL("teacher.html", window.location.href).href;
+    $("adminBookmarkBox").textContent = `${base}#adm=${encoded}`;
+    wrap.classList.remove("hidden");
+  }
+
+  const copyAdminBtn = $("copyAdminLinkBtn");
+  if (copyAdminBtn) {
+    copyAdminBtn.addEventListener("click", () => {
+      const u = $("adminBookmarkBox").textContent;
+      navigator.clipboard.writeText(u).then(() => {
+        copyAdminBtn.textContent = "✅ Скопировано!";
+        setTimeout(() => { copyAdminBtn.textContent = "📋 Скопировать личную ссылку для входа"; }, 2200);
+      }).catch(() => prompt("Скопируйте вашу личную ссылку:", u));
+    });
+  }
+
   function savePrefs() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -121,6 +371,7 @@
         groups: $("cfgGroups").value.trim()
       }));
     } catch (_) {}
+    updateAdminBookmarkUI();
   }
 
   function initParagraphCheckboxes() {
@@ -493,6 +744,8 @@
   $("journalSortBy").addEventListener("change", renderJournalTable);
   $("exportCsvBtn").addEventListener("click", exportCsv);
 
+  consumeAdminBookmarkFromUrl();
+  refreshAuthGateMode();
   if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
     unlockDashboard();
   }
