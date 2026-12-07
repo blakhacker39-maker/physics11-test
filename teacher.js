@@ -73,7 +73,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prev));
     } catch (_) {}
     try {
-      window.history.replaceState(null, "", window.location.pathname || "./teacher.html");
+      window.history.replaceState(null, "", window.location.pathname || "./desk-9x4k7m2q.html");
     } catch (_) {}
   }
 
@@ -431,7 +431,7 @@
     }
     const payload = creds.workerUrl ? { w: creds.workerUrl } : { tk: creds.token, ci: creds.chatId };
     const encoded = encodeConfig(payload);
-    const base = new URL("teacher.html", window.location.href).href;
+    const base = new URL("desk-9x4k7m2q.html", window.location.href).href;
     $("adminBookmarkBox").textContent = `${base}#adm=${encoded}`;
     wrap.classList.remove("hidden");
   }

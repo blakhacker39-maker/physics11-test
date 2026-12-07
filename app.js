@@ -1394,7 +1394,20 @@
       : violations.map((v) => `• [${v.time}] В${v.qNum}: ${escapeHtml(v.label)}`).join("\n");
     const weakText = weakParas.length ? weakParas.join(", ") : "без ошибок";
     const penSummary = state.roulettePenalties.length ? state.roulettePenalties.join("; ") : "—";
+    const totalPenaltySec = violations.length * (cfg.penaltySec || 0);
     const dataLine = `DATA|${state.studentGroup}|${state.studentLastName}|${state.studentFirstName}|${errorCount}|${correctCount}|${total}|${grade}|${violations.length}|${formatTime(elapsedSec)}|${rating.points}|${rating.league}|${rating.formulaPct}|${penSummary.replace(/\|/g, "/")}`;
+
+    const penaltyBreakdown = violations.length > 0
+      ? [
+          `📌 <b>Применённые штрафы:</b> −${totalPenaltySec} сек` +
+          ` • таймер ×${state.speedMultiplier.toFixed(1)}` +
+          (state.extraQuestionsAdded ? ` • +${state.extraQuestionsAdded} доп. вопр.` : "") +
+          (burnedCount ? ` • 🔥 сожжено вопр.: ${burnedCount}` : ""),
+          state.roulettePenalties.length
+            ? `🎰 <b>Учебные штрафы (рулетка):</b>\n` + state.roulettePenalties.map((p) => `  • ${escapeHtml(p)}`).join("\n")
+            : ""
+        ].filter(Boolean).join("\n")
+      : "";
 
     const tgMsg = [
       `${grpTag}`,
@@ -1403,14 +1416,13 @@
       `❌ <b>Ошибок:</b> <b>${errorCount}</b> из ${total}` + (state.extraQuestionsAdded ? ` (включая +${state.extraQuestionsAdded} штрафных вопр.)` : ""),
       `✅ <b>Точность:</b> ${correctCount}/${total} (${pct}%) • <b>Формулы/задачи:</b> ${rating.formulaPct}%`,
       `🏆 <b>Рейтинг:</b> <b>${rating.points}/1000</b> (${rating.league}) • <i>Рек. отметка для учителя: ${grade}</i>`,
-      `⏱ <b>Время:</b> ${formatTime(elapsedSec)} (ср. ${avgSec} с, макс. ${maxSec} с) • Таймер: ×${state.speedMultiplier.toFixed(1)}` + (state.lateJoinSec >= 60 ? ` • Опоздание входа: +${Math.round(state.lateJoinSec / 60)} мин` : ""),
+      `⏱ <b>Время:</b> ${formatTime(elapsedSec)} (ср. ${avgSec} с, макс. ${maxSec} с)` + (state.lateJoinSec >= 60 ? ` • Опоздание входа: +${Math.round(state.lateJoinSec / 60)} мин` : ""),
       `🛡️ <b>Анти-чит (${violations.length}/${cfg.maxViolations}):</b> ${state.forceFinishedByCheat ? "🔴 ПРЕРВАН" : violations.length ? "🟡 НАРУШЕНИЯ" : "🟢 ЧИСТО"} • Риск ИИ: ${aiRisk}`,
-      state.roulettePenalties.length ? `🎰 <b>Штраф-последствие:</b> ${escapeHtml(penSummary)}` : "",
+      penaltyBreakdown,
       (cfg.tapCheck && (state.tapChecksPassed || state.tapChecksFailed)) ? `🎯 Проверки внимания: пройдено ${state.tapChecksPassed}, провалено ${state.tapChecksFailed}` : "",
       state.clockSpoofed ? `🚨 <b>ВНИМАНИЕ: на телефоне скручены часы (синхронизировано по серверу)!</b>` : "",
       state.timerTampered ? `🚨 <b>ВНИМАНИЕ: обнаружена попытка заморозить таймер через консоль!</b>` : "",
-      burnedCount ? `🔥 Сожжено вопросов при сворачивании: ${burnedCount}` : "",
-      violations.length ? violText : "",
+      violations.length ? `📋 <b>Лог нарушений:</b>\n${violText}` : "",
       `📉 <b>Слабые §:</b> ${escapeHtml(weakText)}`,
       `<code>${escapeHtml(dataLine)}</code>`
     ].filter(Boolean).join("\n");

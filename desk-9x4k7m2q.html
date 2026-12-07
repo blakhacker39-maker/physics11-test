@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Панель учителя — Тест по физике 11 класс (§ 1–§ 15)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell wide">
+    <!-- Teacher Login Gate (Telegram OTP + First-Time Setup) -->
+    <section id="authGate" class="card" style="max-width:460px;margin:40px auto;">
+      <div style="text-align:center;margin-bottom:16px;">
+        <div class="brand-icon" style="margin:0 auto 12px;width:52px;height:52px;font-size:24px;">🔐</div>
+        <h1 style="font-size:21px;margin-bottom:6px;">Вход преподавателя</h1>
+        <p id="authSubtitle" class="muted" style="margin:0;">
+          Нажмите кнопку ниже — новый одноразовый логин и пароль придут вам в Telegram.
+        </p>
+      </div>
+
+      <!-- OTP Request Box (shown when Telegram is configured) -->
+      <div id="otpBox" class="hidden" style="margin-bottom:14px;">
+        <button type="button" id="sendOtpBtn" class="btn btn-success btn-block">
+          📨 Отправить одноразовый логин и пароль в Telegram
+        </button>
+        <div id="otpStatus" class="muted" style="text-align:center;margin-top:8px;font-size:13px;"></div>
+      </div>
+
+      <form id="authForm" autocomplete="off">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="authLogin" id="authLoginLabel">Одноразовый логин</label>
+          <input type="text" id="authLogin" placeholder="Введите логин" required autocomplete="off">
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="authPass" id="authPassLabel">Одноразовый пароль</label>
+          <input type="password" id="authPass" placeholder="Введите пароль" required autocomplete="off">
+        </div>
+        <div id="authError" class="alert alert-danger hidden">Неверный логин или пароль.</div>
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary btn-block">Войти в панель</button>
+      </form>
+    </section>
+
+    <!-- Protected Teacher Dashboard -->
+    <div id="teacherApp" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">⚙️</div>
+        <div>
+          <div class="brand-title">Панель учителя · Физика 11 класс (§ 1–§ 15)</div>
+          <div class="brand-sub">Настройка Telegram, анти-чита, QR-код и сортировка по группам</div>
+        </div>
+      </div>
+      <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">🚪 Выйти</button>
+    </header>
+
+    <!-- Step 1: Telegram Setup -->
+    <section class="card">
+      <h2><span class="step-badge">1</span> Подключение Telegram (1 минута)</h2>
+      <div class="alert alert-info">
+        <strong>Как получить результаты прямо на телефон:</strong>
+        <ol style="margin:6px 0 0;padding-left:18px;font-size:13.5px;">
+          <li>Откройте в Telegram бота <strong>@BotFather</strong> → нажмите <code>/newbot</code> → введите название (например, <em>Физика 11 Тест</em>) и логин на <code>_bot</code> → скопируйте выданный <strong>Bot Token</strong>.</li>
+          <li>Найдите своего нового бота в Telegram и нажмите кнопку <strong>Start (/start)</strong> (или напишите ему «Привет»).</li>
+          <li>Вставьте токен ниже и нажмите <strong>«🔍 Найти мой Chat ID автоматически»</strong> — программа сама определит ваш ID!</li>
+        </ol>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="tgToken">Bot Token от @BotFather *</label>
+          <input type="password" id="tgToken" placeholder="Например: 7123456789:AAHxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label for="tgChatId">Ваш Telegram Chat ID *</label>
+          <input type="text" id="tgChatId" placeholder="Например: 123456789">
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <label>&nbsp;</label>
+          <button type="button" id="detectChatBtn" class="btn btn-secondary">🔍 Найти мой Chat ID автоматически</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="testTgBtn" class="btn btn-success btn-sm">📨 Отправить тестовое сообщение себе</button>
+        <span id="tgTestStatus" class="muted"></span>
+      </div>
+
+      <!-- Personal Admin Bookmark Link (for Telegram OTP login from any device) -->
+      <div id="adminLinkWrap" class="alert alert-success hidden" style="margin-top:14px;">
+        <strong>🔐 Включён одноразовый вход через Telegram!</strong><br>
+        <span style="font-size:13px;">При следующем входе в панель старый пароль больше не нужен — при нажатии кнопки вам в Telegram каждый раз будут прилетать новые случайные логин и пароль на 3 минуты.</span>
+        <div style="margin-top:8px;font-size:13px;">
+          <strong>Ваша личная ссылка-закладка</strong> (чтобы входить через Telegram OTP с любого ПК или телефона — никому не показывайте):
+        </div>
+        <div class="code-box" id="adminBookmarkBox" style="margin-top:6px;max-height:74px;"></div>
+        <button type="button" id="copyAdminLinkBtn" class="btn btn-secondary btn-sm" style="margin-top:8px;">📋 Скопировать личную ссылку для входа</button>
+      </div>
+
+      <details style="margin-top:14px;">
+        <summary style="cursor:pointer;font-size:13.5px;color:#93c5fd;font-weight:600;">
+          🔒 Продвинутая защита токена через бесплатный Cloudflare Worker (по желанию)
+        </summary>
+        <div style="margin-top:10px;">
+          <p class="muted" style="margin-top:0;">
+            Если хотите полностью скрыть Bot Token от самых хитрых школьников (чтобы его вообще не было в ссылке), разверните бесплатный Cloudflare Worker из файла <code>cloudflare-worker.js</code> и вставьте его URL сюда. Тогда токен в ссылку вообще не попадёт:
+          </p>
+          <div class="form-group">
+            <label for="workerUrl">URL Cloudflare Worker (опционально, заменяет Token + Chat ID)</label>
+            <input type="url" id="workerUrl" placeholder="https://physics-tg-relay.yourname.workers.dev">
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Step 2: Exam & Anti-Cheat Settings -->
+    <section class="card">
+      <h2><span class="step-badge">2</span> Настройка теста и анти-чита</h2>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="cfgGradeLevel">Класс / банк вопросов</label>
+          <select id="cfgGradeLevel">
+            <option value="11" selected>11 класс — § 1–§ 15 (90 вопросов готовы)</option>
+            <option value="10" disabled>10 класс — добавим по вашему учебнику PDF</option>
+            <option value="9" disabled>9 класс — добавим по вашему учебнику PDF</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgTitle">Название работы (отображается ученикам и в Telegram)</label>
+          <input type="text" id="cfgTitle" value="Контрольный тест по физике · 11 класс (§ 1–§ 15)">
+        </div>
+
+        <div class="form-group">
+          <label for="cfgQCount">Сколько вопросов выдать каждому (из банка 90)</label>
+          <select id="cfgQCount">
+            <option value="15">15 вопросов</option>
+            <option value="20">20 вопросов</option>
+            <option value="25">25 вопросов</option>
+            <option value="30" selected>30 вопросов (рекомендуется)</option>
+            <option value="45">45 вопросов (углублённый)</option>
+            <option value="60">60 вопросов</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgMinutes">Время на тест (минут)</label>
+          <select id="cfgMinutes">
+            <option value="12">12 минут (жёсткий темп)</option>
+            <option value="15">15 минут</option>
+            <option value="18">18 минут</option>
+            <option value="20" selected>20 минут (рекомендуется для общего окна)</option>
+            <option value="25">25 минут</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgPerQSec">Лимит времени на 1 вопрос (анти-гугл)</label>
+          <select id="cfgPerQSec">
+            <option value="0">Без лимита на отдельный вопрос</option>
+            <option value="35">35 секунд на вопрос (жёсткий)</option>
+            <option value="45" selected>45 секунд на вопрос (рекомендуется)</option>
+            <option value="60">60 секунд на вопрос</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgMaxViol">Лимит нарушений до авто-завершения</label>
+          <select id="cfgMaxViol">
+            <option value="1">1 — Мгновенный бан при 1-м сворачивании/скрине</option>
+            <option value="2">2 — 1 предупреждение + ускорение, на 2-м завершение</option>
+            <option value="3" selected>3 — 2 предупреждения + ускорение, на 3-м завершение</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgPenalty">Штраф времени за каждое нарушение</label>
+          <select id="cfgPenalty">
+            <option value="30">−30 секунд</option>
+            <option value="60" selected>−60 секунд (1 минута)</option>
+            <option value="90">−90 секунд</option>
+            <option value="120">−120 секунд (2 минуты)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgSpeedStep">Ускорение таймера за каждое нарушение</label>
+          <select id="cfgSpeedStep">
+            <option value="0">Без ускорения (×1.0)</option>
+            <option value="0.3">Умеренное (+×0.3: ×1.3 → ×1.6)</option>
+            <option value="0.5" selected>Сильное (+×0.5: ×1.5 → ×2.0)</option>
+            <option value="1.0">Жёсткое (+×1.0: ×2.0 → ×3.0)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgDelayMin">Зал ожидания до общего старта (сбор класса)</label>
+          <select id="cfgDelayMin">
+            <option value="0">Сразу (0 мин)</option>
+            <option value="1">Старт через 1 минуту</option>
+            <option value="2" selected>Старт через 2 минуты (все успеют отсканировать)</option>
+            <option value="3">Старт через 3 минуты</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgExtraQ">Штрафные доп. вопросы за каждое нарушение</label>
+          <select id="cfgExtraQ">
+            <option value="0">Без доп. вопросов</option>
+            <option value="2" selected>+2 вопроса из банка 90 (рекомендуется)</option>
+            <option value="3">+3 вопроса</option>
+            <option value="5">+5 вопросов (жёстко)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgAccessCode">Кодовое слово старта (называете вслух, когда все готовы)</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="cfgAccessCode" placeholder="Например: 4829">
+            <button type="button" id="randCodeBtn" class="btn btn-secondary btn-sm" title="Сгенерировать случайный код" style="white-space:nowrap;">🎲 Код</button>
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <label for="cfgGroups">Классы / группы через запятую (ученики выберут свой класс без опечаток)</label>
+          <input type="text" id="cfgGroups" placeholder="Например: 11А, 11Б, 111, 112, Т-21 (можно добавить любые классы/группы)">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 16px;">
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgSyncWindow" checked>
+          <span>⏱ Общее окно для всех (кто зашёл позже — тому меньше времени!)</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgTapCheck" checked>
+          <span>🎯 Всплывающая кнопка «Я здесь!» за 4с (против фото и 2-го телефона)</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgCheatRoulette" checked>
+          <span>🎰 Рулетка учебных штрафов за читинг (без +баллов до конца недели и др.)</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgPeekMode">
+          <span>📸 Анти-фото шторка (вопрос виден только при удержании пальца)</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgBurnOnCheat" checked>
+          <span>🔥 Сжигать вопрос (0 б.) при сворачивании/плавающем окне</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgSingleAttempt" checked>
+          <span>🔒 Запретить повторную попытку с того же устройства</span>
+        </label>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <label style="margin:0;">Выберите параграфы (6 заданий на каждый параграф):</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" data-preset="all">Все (§ 1–15)</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-preset="ch1">Глава 1 (§ 1–6)</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-preset="ch2">Глава 2 (§ 7–13)</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-preset="ch3">Оптика (§ 14–15)</button>
+        </div>
+      </div>
+      <div id="paraCheckboxes" class="check-grid"></div>
+
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="startClassNowBtn" class="btn btn-success" style="flex:2;min-width:240px;">
+          🚀 ЗАПУСТИТЬ УРОК СЕЙЧАС (общий отсчёт + новый QR на доску)
+        </button>
+        <button type="button" id="generateBtn" class="btn btn-primary" style="flex:1;min-width:200px;">
+          ✨ Обновить ссылку и QR
+        </button>
+      </div>
+    </section>
+
+    <!-- Step 3: Generated Link & QR Code (Always visible & updates live!) -->
+    <section id="outputCard" class="card">
+      <h2><span class="step-badge">3</span> Готовая ссылка и QR-код для класса</h2>
+      <div id="syncWindowStatus" class="alert alert-info hidden" style="margin-top:0;"></div>
+      <div id="qrModeBadge" class="alert alert-warn" style="margin-top:0;">
+        ⚠️ Сейчас ссылка в демо-режиме — вставьте Bot Token и Chat ID в Шаге 1, и QR-код автоматически обновится для вашего бота!
+      </div>
+
+      <div id="qrWrap" class="qr-card">
+        <div id="qrSvgHolder"></div>
+        <div style="font-size:13px;font-weight:700;text-align:center;" id="qrCaption">Сканируйте камерой телефона</div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0 16px;">
+        <button type="button" id="copyUrlBtn" class="btn btn-primary btn-sm">📋 Скопировать ссылку</button>
+        <button type="button" id="fullscreenQrBtn" class="btn btn-success btn-sm">🖥️ QR на весь экран (для доски)</button>
+        <button type="button" id="downloadQrBtn" class="btn btn-secondary btn-sm">💾 Скачать QR (PNG)</button>
+        <a id="openTestLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">🚀 Проверить тест</a>
+        <button type="button" id="newSessionBtn" class="btn btn-secondary btn-sm">🔄 Новый ID сессии</button>
+      </div>
+
+      <div class="code-box" id="generatedUrlBox"></div>
+    </section>
+
+    <!-- Fullscreen QR Modal for Classroom Screen -->
+    <div id="qrModal" class="shield-overlay hidden" style="background:rgba(5,9,22,0.96);cursor:pointer;">
+      <div style="background:#fff;color:#0f172a;padding:28px;border-radius:20px;text-align:center;max-width:92vw;max-height:94vh;" onclick="event.stopPropagation()">
+        <div id="qrModalTitle" style="font-size:20px;font-weight:800;margin-bottom:8px;">Сканируйте QR-код камерой телефона</div>
+        <div id="qrModalCountdown" class="hidden" style="font-size:24px;font-weight:900;color:#dc2626;font-variant-numeric:tabular-nums;margin-bottom:10px;">⏱ Осталось: 20:00</div>
+        <div id="qrModalSvg" style="width:min(68vw, 420px);height:min(68vw, 420px);margin:0 auto;"></div>
+        <div id="qrModalSub" style="margin-top:12px;font-size:14px;color:#475569;"></div>
+        <button type="button" id="closeQrModalBtn" class="btn btn-primary btn-sm" style="margin-top:14px;">Закрыть</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Group Rating Leaderboard & Excel Export -->
+    <section class="card">
+      <h2><span class="step-badge">4</span> Рейтинг групп, таблица лидеров и ведомость</h2>
+      <div class="alert alert-info">
+        <strong>Быстрая сортировка прямо в Telegram:</strong> нажмите на синий хэштег группы (например, <code>#группа_111</code>) в чате с ботом.<br>
+        <strong>Таблица лидеров и Excel:</strong> скопируйте сообщения от бота за урок и вставьте ниже — программа построит <strong>рейтинг группы с местами 🥇🥈🥉</strong>, отсортирует по рейтингу/ошибкам и выгрузит Excel.
+      </div>
+
+      <div class="form-group">
+        <label for="journalRawInput">Вставьте скопированные сообщения от Telegram-бота:</label>
+        <textarea id="journalRawInput" rows="4" placeholder="Вставьте текст сообщений из чата бота (со строками DATA|...)"></textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+        <button type="button" id="parseJournalBtn" class="btn btn-primary btn-sm">🏆 Построить рейтинг и ведомость</button>
+        <select id="journalGroupFilter" style="width:auto;min-width:170px;" class="hidden">
+          <option value="">Все группы</option>
+        </select>
+        <select id="journalSortBy" style="width:auto;min-width:210px;" class="hidden">
+          <option value="rating_desc">Сортировка: 🏆 Рейтинг (лидеры сверху)</option>
+          <option value="group">Сортировка: по группе и фамилии</option>
+          <option value="errors_asc">Сортировка: меньше ошибок сверху</option>
+          <option value="errors_desc">Сортировка: больше ошибок сверху</option>
+          <option value="grade_desc">Сортировка: по отметке (10→1)</option>
+          <option value="cheats_desc">Сортировка: нарушения сверху</option>
+        </select>
+        <button type="button" id="showBoardBtn" class="btn btn-primary btn-sm hidden">📺 Показать места классу (БЕЗ оценок)</button>
+        <button type="button" id="exportCsvBtn" class="btn btn-success btn-sm hidden">📥 Скачать Excel (.csv)</button>
+      </div>
+
+      <div id="journalEmptyMsg" class="muted" style="margin-top:10px;"></div>
+      <div id="journalTableWrap" class="journal-table-wrap hidden">
+        <table class="journal-table">
+          <thead>
+            <tr>
+              <th>Место</th>
+              <th>Группа/Класс</th>
+              <th>Фамилия</th>
+              <th>Имя</th>
+              <th>Рейтинг</th>
+              <th>Формулы</th>
+              <th>Ошибок</th>
+              <th>Отметка*</th>
+              <th>Наруш. / Штраф</th>
+              <th>Время</th>
+            </tr>
+          </thead>
+          <tbody id="journalTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Fullscreen Places-Only Classroom Leaderboard Modal (NO GRADES!) -->
+    <div id="boardModal" class="shield-overlay hidden" style="background:rgba(7,11,24,0.97);overflow:auto;align-items:flex-start;padding:28px 16px;">
+      <div style="max-width:760px;width:100%;margin:0 auto;background:#121933;border:1px solid rgba(129,140,248,0.4);border-radius:20px;padding:24px;" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+          <div>
+            <h2 id="boardModalTitle" style="margin:0;font-size:22px;">🏆 Рейтинг класса</h2>
+            <div class="muted" style="font-size:13px;">Точность и понимание формул (82%) • Честность (10%) • Темп (8%)</div>
+          </div>
+          <button type="button" id="closeBoardModalBtn" class="btn btn-secondary btn-sm">Закрыть</button>
+        </div>
+        <div id="boardModalList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+    </div><!-- /#teacherApp -->
+  </div>
+
+  <script src="questions.js"></script>
+  <script src="qrcode.js"></script>
+  <script src="teacher.js"></script>
+</body>
+</html>
