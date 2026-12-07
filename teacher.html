@@ -8,15 +8,38 @@
 </head>
 <body>
   <div class="app-shell wide">
+    <!-- Teacher Login Gate -->
+    <section id="authGate" class="card" style="max-width:440px;margin:48px auto;">
+      <div style="text-align:center;margin-bottom:16px;">
+        <div class="brand-icon" style="margin:0 auto 12px;width:52px;height:52px;font-size:24px;">🔐</div>
+        <h1 style="font-size:21px;margin-bottom:6px;">Панель преподавателя</h1>
+        <p class="muted" style="margin:0;">Введите логин и пароль для управления тестом и просмотра QR-кода.</p>
+      </div>
+      <form id="authForm" autocomplete="off">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="authLogin">Логин</label>
+          <input type="text" id="authLogin" placeholder="Введите логин" required autocomplete="username">
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="authPass">Пароль</label>
+          <input type="password" id="authPass" placeholder="Введите пароль" required autocomplete="current-password">
+        </div>
+        <div id="authError" class="alert alert-danger hidden">Неверный логин или пароль.</div>
+        <button type="submit" class="btn btn-primary btn-block">Войти</button>
+      </form>
+    </section>
+
+    <!-- Protected Teacher Dashboard -->
+    <div id="teacherApp" class="hidden">
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon">⚙️</div>
         <div>
           <div class="brand-title">Панель учителя · Физика 11 класс (§ 1–§ 15)</div>
-          <div class="brand-sub">Настройка Telegram, анти-чита и генерация ссылки для учеников</div>
+          <div class="brand-sub">Настройка Telegram, анти-чита, QR-код и сортировка по группам</div>
         </div>
       </div>
-      <a href="index.html" class="btn btn-secondary btn-sm">🧪 Открыть тест (демо)</a>
+      <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">🚪 Выйти</button>
     </header>
 
     <!-- Step 1: Telegram Setup -->
@@ -249,6 +272,7 @@
         </table>
       </div>
     </section>
+    </div><!-- /#teacherApp -->
   </div>
 
   <script src="questions.js"></script>

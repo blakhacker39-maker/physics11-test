@@ -30,7 +30,13 @@
       const sp = new URLSearchParams(window.location.search);
       raw = sp.get("c") || "";
     }
-    if (!raw) return Object.assign({}, DEFAULT_CONFIG, { isDemo: true });
+    if (!raw) return Object.assign({}, DEFAULT_CONFIG, { isDemo: true, missingConfig: true });
+
+    // Immediately wipe #c=... / ?c=... from the browser address bar so students CANNOT copy or share the active test link!
+    try {
+      const cleanPath = window.location.pathname || "./";
+      window.history.replaceState(null, "", cleanPath);
+    } catch (_) {}
 
     try {
       const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
@@ -227,6 +233,12 @@
 
   // ==================== Init Intro Screen ====================
   function initIntro() {
+    if (cfg.missingConfig) {
+      $("screenStart").classList.add("hidden");
+      $("screenGate").classList.remove("hidden");
+      return;
+    }
+
     $("headerTitle").textContent = cfg.title;
     $("testTitleHeading").textContent = cfg.title;
 
