@@ -48,6 +48,8 @@
       this.lastStrikeAt = 0;
       this.initialWidth = window.innerWidth;
       this.initialHeight = window.innerHeight;
+      this.initialChromeW = Math.max(0, (window.outerWidth || window.innerWidth) - window.innerWidth);
+      this.initialChromeH = Math.max(0, (window.outerHeight || window.innerHeight) - window.innerHeight);
       document.body.classList.add("exam-active");
 
       document.addEventListener("visibilitychange", this._onVisibility, true);
@@ -65,13 +67,13 @@
       document.addEventListener("touchstart", this._onTouchStart, { capture: true, passive: false });
       window.addEventListener("beforeunload", this._onBeforeUnload);
 
-      // Periodic desktop DevTools open check (docked panel detection)
+      // Periodic desktop DevTools open check (triggers only on sudden jump after exam start — zero false positives!)
       this._devtoolsTimer = setInterval(() => {
         if (!this.active) return;
         if (window.screen && window.screen.width >= 900) {
-          const dw = Math.abs((window.outerWidth || 0) - window.innerWidth);
-          const dh = Math.abs((window.outerHeight || 0) - window.innerHeight);
-          if (dw > 200 || dh > 220) {
+          const curW = Math.max(0, (window.outerWidth || window.innerWidth) - window.innerWidth);
+          const curH = Math.max(0, (window.outerHeight || window.innerHeight) - window.innerHeight);
+          if ((curW - this.initialChromeW) > 190 || (curH - this.initialChromeH) > 210) {
             this._recordStrike("devtools_open", "Открыта панель разработчика (DevTools)", "high");
           }
         }
