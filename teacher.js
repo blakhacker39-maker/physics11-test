@@ -3,7 +3,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const AUTH_HASH = "913a675baa93c6c1e6a837b92200e02230dd60731596e138f267fd3f8b3ed35e";
+  const AUTH_HASH = "c8843d68214baa4c56a3dc34410a900a282fb1cf4b965bdab37d0778f60addc8";
   const AUTH_SALT = "PH11_AUTH_V1";
   const AUTH_SESSION_KEY = "ph11_teacher_auth_ok";
   const AUTH_LOCK_KEY = "ph11_auth_lock_v1";
