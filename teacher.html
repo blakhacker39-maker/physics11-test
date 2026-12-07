@@ -117,7 +117,16 @@
       <h2><span class="step-badge">2</span> Настройка теста и анти-чита</h2>
 
       <div class="form-grid">
-        <div class="form-group full">
+        <div class="form-group">
+          <label for="cfgGradeLevel">Класс / банк вопросов</label>
+          <select id="cfgGradeLevel">
+            <option value="11" selected>11 класс — § 1–§ 15 (90 вопросов готовы)</option>
+            <option value="10" disabled>10 класс — добавим по вашему учебнику PDF</option>
+            <option value="9" disabled>9 класс — добавим по вашему учебнику PDF</option>
+          </select>
+        </div>
+
+        <div class="form-group">
           <label for="cfgTitle">Название работы (отображается ученикам и в Telegram)</label>
           <input type="text" id="cfgTitle" value="Контрольный тест по физике · 11 класс (§ 1–§ 15)">
         </div>
@@ -213,8 +222,8 @@
         </div>
 
         <div class="form-group full">
-          <label for="cfgGroups">Список групп через запятую (необязательно — для выпадающего списка без опечаток)</label>
-          <input type="text" id="cfgGroups" placeholder="Например: 111, 112, 211, Т-21 (если оставить пустым — ученик введёт группу вручную)">
+          <label for="cfgGroups">Классы / группы через запятую (ученики выберут свой класс без опечаток)</label>
+          <input type="text" id="cfgGroups" placeholder="Например: 11А, 11Б, 111, 112, Т-21 (можно добавить любые классы/группы)">
         </div>
       </div>
 
@@ -226,6 +235,10 @@
         <label class="check-item" style="flex:1;min-width:240px;">
           <input type="checkbox" id="cfgTapCheck" checked>
           <span>🎯 Всплывающая кнопка «Я здесь!» за 4с (против фото и 2-го телефона)</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgCheatRoulette" checked>
+          <span>🎰 Рулетка учебных штрафов за читинг (без +баллов до конца недели и др.)</span>
         </label>
         <label class="check-item" style="flex:1;min-width:240px;">
           <input type="checkbox" id="cfgPeekMode">
@@ -323,6 +336,7 @@
           <option value="grade_desc">Сортировка: по отметке (10→1)</option>
           <option value="cheats_desc">Сортировка: нарушения сверху</option>
         </select>
+        <button type="button" id="showBoardBtn" class="btn btn-primary btn-sm hidden">📺 Показать места классу (БЕЗ оценок)</button>
         <button type="button" id="exportCsvBtn" class="btn btn-success btn-sm hidden">📥 Скачать Excel (.csv)</button>
       </div>
 
@@ -332,13 +346,14 @@
           <thead>
             <tr>
               <th>Место</th>
-              <th>Группа</th>
+              <th>Группа/Класс</th>
               <th>Фамилия</th>
               <th>Имя</th>
               <th>Рейтинг</th>
+              <th>Формулы</th>
               <th>Ошибок</th>
-              <th>Отметка</th>
-              <th>Наруш.</th>
+              <th>Отметка*</th>
+              <th>Наруш. / Штраф</th>
               <th>Время</th>
             </tr>
           </thead>
@@ -346,6 +361,20 @@
         </table>
       </div>
     </section>
+
+    <!-- Fullscreen Places-Only Classroom Leaderboard Modal (NO GRADES!) -->
+    <div id="boardModal" class="shield-overlay hidden" style="background:rgba(7,11,24,0.97);overflow:auto;align-items:flex-start;padding:28px 16px;">
+      <div style="max-width:760px;width:100%;margin:0 auto;background:#121933;border:1px solid rgba(129,140,248,0.4);border-radius:20px;padding:24px;" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+          <div>
+            <h2 id="boardModalTitle" style="margin:0;font-size:22px;">🏆 Рейтинг класса</h2>
+            <div class="muted" style="font-size:13px;">Точность и понимание формул (82%) • Честность (10%) • Темп (8%)</div>
+          </div>
+          <button type="button" id="closeBoardModalBtn" class="btn btn-secondary btn-sm">Закрыть</button>
+        </div>
+        <div id="boardModalList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
     </div><!-- /#teacherApp -->
   </div>
 

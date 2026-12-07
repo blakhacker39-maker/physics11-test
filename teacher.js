@@ -627,6 +627,7 @@
       q: Number($("cfgPerQSec").value) || 0,
       pk: $("cfgPeekMode").checked ? 1 : 0,
       tc: $("cfgTapCheck").checked ? 1 : 0,
+      cr: $("cfgCheatRoulette").checked ? 1 : 0,
       eq: Number($("cfgExtraQ").value) || 0,
       i: syncOn && classEndTs ? ("L" + classEndTs.toString(36)) : currentSessionId
     };
@@ -743,7 +744,7 @@
 
   // Auto-update QR live whenever any setting or Telegram field changes
   ["tgToken", "tgChatId", "workerUrl", "cfgTitle", "cfgQCount", "cfgMinutes", "cfgDelayMin", "cfgPerQSec", "cfgExtraQ",
-   "cfgMaxViol", "cfgPenalty", "cfgSpeedStep", "cfgAccessCode", "cfgGroups", "cfgSyncWindow", "cfgTapCheck", "cfgPeekMode", "cfgBurnOnCheat", "cfgSingleAttempt"]
+   "cfgMaxViol", "cfgPenalty", "cfgSpeedStep", "cfgAccessCode", "cfgGroups", "cfgSyncWindow", "cfgTapCheck", "cfgCheatRoulette", "cfgPeekMode", "cfgBurnOnCheat", "cfgSingleAttempt"]
     .forEach((id) => {
       const el = $(id);
       if (!el) return;
@@ -802,7 +803,7 @@
 
   function parseJournalText() {
     const raw = $("journalRawInput").value || "";
-    const regex = /DATA\|([^|\r\n]+)\|([^|\r\n]+)\|([^|\r\n]+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|([^|\r\n\s]+)(?:\|(\d+)\|([^\r\n]+))?/g;
+    const regex = /DATA\|([^|\r\n]+)\|([^|\r\n]+)\|([^|\r\n]+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|([^|\r\n\s]+)(?:\|(\d+)\|([^|\r\n]+)(?:\|(\d+)\|([^\r\n]+))?)?/g;
     const rows = [];
     let m;
     while ((m = regex.exec(raw)) !== null) {
@@ -811,8 +812,10 @@
       const total = Number(m[6]);
       const grade = Number(m[7]);
       const cheats = Number(m[8]);
-      const rating = m[10] !== undefined ? Number(m[10]) : Math.max(0, Math.round((correct / Math.max(1, total)) * 850) - cheats * 100);
-      const league = m[11] ? m[11].trim() : (rating >= 900 ? "🏆 Элита" : rating >= 750 ? "🥇 Золото" : rating >= 600 ? "🥈 Серебро" : rating >= 450 ? "🥉 Бронза" : "📘 Базовый");
+      const rating = m[10] !== undefined ? Number(m[10]) : Math.max(0, Math.round((correct / Math.max(1, total)) * 820) + (cheats === 0 ? 100 : 0));
+      const league = m[11] ? m[11].trim() : (rating >= 900 ? "🏆 Элита" : rating >= 760 ? "🥇 Золото" : rating >= 620 ? "🥈 Серебро" : rating >= 460 ? "🥉 Бронза" : "📘 Базовый");
+      const formulaPct = m[12] !== undefined ? Number(m[12]) : Math.round((correct / Math.max(1, total)) * 100);
+      const penalty = m[13] ? m[13].trim() : "—";
       rows.push({
         group: m[1].trim(),
         lastName: m[2].trim(),
@@ -824,7 +827,9 @@
         cheats,
         time: m[9].trim(),
         rating,
-        league
+        league,
+        formulaPct,
+        penalty
       });
     }
     parsedRows = rows;
@@ -834,21 +839,23 @@
       $("journalTableWrap").classList.add("hidden");
       $("journalGroupFilter").classList.add("hidden");
       $("journalSortBy").classList.add("hidden");
+      $("showBoardBtn").classList.add("hidden");
       $("exportCsvBtn").classList.add("hidden");
       return;
     }
 
-    $("journalEmptyMsg").textContent = `Найдено записей: ${rows.length}`;
+    $("journalEmptyMsg").textContent = `Найдено записей: ${rows.length} (отметка видна только вам в этой таблице; классу показывайте только места кнопкой «📺 Показать места классу»)`;
     const groups = Array.from(new Set(rows.map((r) => r.group))).sort((a, b) => a.localeCompare(b, "ru"));
     const sel = $("journalGroupFilter");
-    sel.innerHTML = `<option value="">Все группы (${rows.length})</option>` +
+    sel.innerHTML = `<option value="">Все классы / группы (${rows.length})</option>` +
       groups.map((g) => {
         const cnt = rows.filter((r) => r.group === g).length;
-        return `<option value="${escapeHtml(g)}">Группа ${escapeHtml(g)} (${cnt})</option>`;
+        return `<option value="${escapeHtml(g)}">${escapeHtml(g)} (${cnt})</option>`;
       }).join("");
 
     sel.classList.remove("hidden");
     $("journalSortBy").classList.remove("hidden");
+    $("showBoardBtn").classList.remove("hidden");
     $("exportCsvBtn").classList.remove("hidden");
     $("journalTableWrap").classList.remove("hidden");
     renderJournalTable();
@@ -875,6 +882,9 @@
     const tbody = $("journalTbody");
     tbody.innerHTML = list.map((r, idx) => {
       const medal = idx === 0 ? "🥇 1" : idx === 1 ? "🥈 2" : idx === 2 ? "🥉 3" : String(idx + 1);
+      const penCell = r.cheats > 0
+        ? `⚠️ ${r.cheats}` + (r.penalty && r.penalty !== "—" ? `<div style="font-size:11px;color:#fde68a;margin-top:2px;">${escapeHtml(r.penalty)}</div>` : "")
+        : "0";
       return `
       <tr>
         <td><strong>${medal}</strong></td>
@@ -882,21 +892,56 @@
         <td>${escapeHtml(r.lastName)}</td>
         <td>${escapeHtml(r.firstName)}</td>
         <td><strong style="color:#38bdf8;">${r.rating}</strong> <span style="font-size:12px;color:#94a3b8;">${escapeHtml(r.league)}</span></td>
+        <td style="color:#a7f3d0;font-weight:700;">${r.formulaPct}%</td>
         <td style="color:${r.errors > 0 ? "#fca5a5" : "#6ee7b7"};font-weight:700;">${r.errors}/${r.total}</td>
         <td><strong>${r.grade}</strong></td>
-        <td style="color:${r.cheats > 0 ? "#fde68a" : "#6ee7b7"};">${r.cheats > 0 ? "⚠️ " + r.cheats : "0"}</td>
+        <td style="color:${r.cheats > 0 ? "#fde68a" : "#6ee7b7"};">${penCell}</td>
         <td>${escapeHtml(r.time)}</td>
       </tr>
     `;
     }).join("");
   }
 
+  function openClassroomLeaderboard() {
+    const grp = $("journalGroupFilter").value;
+    const list = (grp ? parsedRows.filter((r) => r.group === grp) : parsedRows.slice())
+      .sort((a, b) => b.rating - a.rating || a.errors - b.errors);
+    if (!list.length) return;
+
+    $("boardModalTitle").textContent = grp ? `🏆 Рейтинг класса / группы ${grp}` : "🏆 Общий рейтинг";
+    $("boardModalList").innerHTML = list.map((r, idx) => {
+      const place = idx === 0 ? "🥇 1 место" : idx === 1 ? "🥈 2 место" : idx === 2 ? "🥉 3 место" : `${idx + 1} место`;
+      const bg = idx === 0 ? "rgba(250, 204, 21, 0.14)" : idx === 1 ? "rgba(148, 163, 184, 0.14)" : idx === 2 ? "rgba(217, 119, 6, 0.14)" : "#0e1630";
+      const border = idx === 0 ? "rgba(250, 204, 21, 0.55)" : idx === 1 ? "rgba(148, 163, 184, 0.45)" : idx === 2 ? "rgba(217, 119, 6, 0.45)" : "rgba(148, 163, 184, 0.18)";
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;background:${bg};border:1px solid ${border};">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <strong style="min-width:92px;font-size:16px;">${place}</strong>
+            <div>
+              <div style="font-weight:700;font-size:16px;">${escapeHtml(r.lastName)} ${escapeHtml(r.firstName)}</div>
+              <div style="font-size:12.5px;color:#94a3b8;">${escapeHtml(r.group)} • ${escapeHtml(r.league)}</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:20px;font-weight:900;color:#38bdf8;">${r.rating}</div>
+            <div style="font-size:11.5px;color:#94a3b8;">баллов</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+    $("boardModal").classList.remove("hidden");
+  }
+
+  $("showBoardBtn").addEventListener("click", openClassroomLeaderboard);
+  $("closeBoardModalBtn").addEventListener("click", () => $("boardModal").classList.add("hidden"));
+  $("boardModal").addEventListener("click", () => $("boardModal").classList.add("hidden"));
+
   function exportCsv() {
     const list = getFilteredSortedRows();
     if (!list.length) return;
-    const header = ["Место", "Группа", "Фамилия", "Имя", "Рейтинг", "Лига", "Ошибок", "Верно", "Всего", "Отметка", "Нарушения", "Время"];
+    const header = ["Место", "Группа/Класс", "Фамилия", "Имя", "Рейтинг", "Лига", "Формулы %", "Ошибок", "Верно", "Всего", "Отметка (учителю)", "Нарушения", "Штраф-последствие", "Время"];
     const lines = [header.join(";")].concat(
-      list.map((r, i) => [i + 1, r.group, r.lastName, r.firstName, r.rating, r.league, r.errors, r.correct, r.total, r.grade, r.cheats, r.time].join(";"))
+      list.map((r, i) => [i + 1, r.group, r.lastName, r.firstName, r.rating, r.league, r.formulaPct + "%", r.errors, r.correct, r.total, r.grade, r.cheats, r.penalty, r.time].join(";"))
     );
     const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

@@ -2,13 +2,26 @@
 (function () {
   "use strict";
 
+  const CHEAT_ROULETTE_POOL = [
+    "🚫 Без бонусных +баллов до конца недели",
+    "🎤 Устный разбор 2 формул у доски на следующем уроке",
+    "📝 Доп. расчётная задача из учебника на следующем занятии",
+    "🧊 Заморозка места в Топ-3 рейтинга класса на эту неделю",
+    "🔒 Устная проверка 3 формул по теме после урока",
+    "⚡ На следующем тесте — жёсткий режим (лимит нарушений = 1)",
+    "📉 Списание всех бонусов честности и темпа (−180 к рейтингу)",
+    "📚 Конспект и разбор ошибок по проваленным параграфам к следующему уроку"
+  ];
+
   const DEFAULT_CONFIG = {
     title: "Контрольный тест по физике (§ 1–§ 15)",
+    gradeLevel: "11",      // class/course bank ("11", "10", "9", etc.)
     qCount: 30,
     totalMinutes: 20,
     perQSec: 45,           // per-question countdown cap (0 = disabled)
     peekMode: false,       // Hold-to-Read anti-photo curtain (optional)
-    tapCheck: true,        // random "👆 Я ЗДЕСЬ! (4с)" attention button (anti-photo/anti-2nd-phone)
+    tapCheck: true,        // random "👆 Я ЗДЕСЬ! (4с)" attention button
+    cheatRoulette: true,   // random educational consequence penalty on cheating
     extraQPerCheat: 2,     // penalty extra questions added to exam per violation
     startTs: 0,            // synchronized lobby start time (Unix seconds; 0 = start immediately)
     endTs: 0,              // shared class deadline (Unix seconds; 0 = individual timer)
@@ -54,11 +67,13 @@
       // Support both compact short keys (for crisp small QR codes) and full keys
       const expanded = {
         title: parsed.t !== undefined ? parsed.t : parsed.title,
+        gradeLevel: parsed.gl !== undefined ? String(parsed.gl) : parsed.gradeLevel,
         qCount: parsed.n !== undefined ? parsed.n : parsed.qCount,
         totalMinutes: parsed.m !== undefined ? parsed.m : parsed.totalMinutes,
         perQSec: parsed.q !== undefined ? Number(parsed.q) : parsed.perQSec,
         peekMode: parsed.pk !== undefined ? Boolean(parsed.pk) : parsed.peekMode,
         tapCheck: parsed.tc !== undefined ? Boolean(parsed.tc) : parsed.tapCheck,
+        cheatRoulette: parsed.cr !== undefined ? Boolean(parsed.cr) : parsed.cheatRoulette,
         extraQPerCheat: parsed.eq !== undefined ? Number(parsed.eq) : parsed.extraQPerCheat,
         startTs: parsed.st !== undefined ? Number(parsed.st) : parsed.startTs,
         endTs: parsed.e !== undefined ? Number(parsed.e) : parsed.endTs,
@@ -280,6 +295,7 @@
     tapChecksPassed: 0,
     tapChecksFailed: 0,
     extraQuestionsAdded: 0,
+    roulettePenalties: [],
     lastTickMs: 0,
     serverOffsetMs: 0,
     clockSpoofed: false,
@@ -570,6 +586,7 @@
     state.forceFinishedByCheat = false;
     state.pausedByShield = false;
     state.extraQuestionsAdded = 0;
+    state.roulettePenalties = [];
     state.tapChecksPassed = 0;
     state.tapChecksFailed = 0;
     state.nextTapAtIndex = 2 + cryptoRandInt(3); // first tap check around Q3..Q5
@@ -741,6 +758,15 @@
     clearTapCheckTimers();
   });
 
+  function spinCheatRoulette() {
+    if (!cfg.cheatRoulette) return "";
+    const remaining = CHEAT_ROULETTE_POOL.filter((p) => !state.roulettePenalties.includes(p));
+    const pool = remaining.length ? remaining : CHEAT_ROULETTE_POOL;
+    const picked = pool[cryptoRandInt(pool.length)];
+    if (!state.roulettePenalties.includes(picked)) state.roulettePenalties.push(picked);
+    return picked;
+  }
+
   // ==================== Violation Handler ====================
   function handleViolation(entry, isFatal) {
     if (state.finished) return;
@@ -749,6 +775,7 @@
     state.remainingSec = Math.max(0, state.remainingSec - cfg.penaltySec);
     state.speedMultiplier = Math.min(3.0, Number((state.speedMultiplier + cfg.speedStep).toFixed(2)));
     const addedQ = !isFatal ? appendPenaltyQuestions(cfg.extraQPerCheat) : 0;
+    const rouletteHit = spinCheatRoulette();
     updateHud();
 
     let burnNote = "";
@@ -772,12 +799,13 @@
     }
 
     const extraNote = addedQ > 0 ? ` • <strong>+${addedQ} доп. вопр.</strong>` : "";
+    const rouletteHtml = rouletteHit ? `<div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:#fde68a;">🎰 <strong>Штраф-последствие:</strong> ${escapeHtml(rouletteHit)}</div>` : "";
     state.pausedByShield = true;
     $("shieldTitle").textContent = `Нарушение ${entry.num} из ${cfg.maxViolations}!`;
     $("shieldReason").textContent = entry.label;
     $("shieldStats").innerHTML =
-      `Штраф: <strong>−${cfg.penaltySec} сек</strong> • Таймер: <strong>×${state.speedMultiplier.toFixed(1)}</strong>${extraNote}${burnNote}<br>` +
-      `При ${cfg.maxViolations} нарушениях тест автоматически завершится и уйдёт преподавателю.`;
+      `Штраф: <strong>−${cfg.penaltySec} сек</strong> • Таймер: <strong>×${state.speedMultiplier.toFixed(1)}</strong>${extraNote}${burnNote}${rouletteHtml}<br>` +
+      `<span style="font-size:12.5px;opacity:0.85;">При ${cfg.maxViolations} нарушениях тест автоматически завершится.</span>`;
     $("shieldOverlay").classList.remove("hidden");
 
     if (state.currentIndex >= state.variant.length) {
@@ -1198,29 +1226,56 @@
     renderCurrentQuestion();
   }
 
-  // ==================== 1000-Point Rating System ====================
-  function calcRating(correctCount, total, pct, violationsCount, elapsedSec, maxSec, forceCheat) {
-    const accPts = total > 0 ? Math.round((correctCount / total) * 700) : 0;
-    const honestyPts = forceCheat ? 0 : Math.max(0, 150 - violationsCount * 100);
-    // Speed bonus only when accuracy >= 50% (prevents random fast clicking from scoring speed points)
-    let pacePts = 0;
-    if (pct >= 50 && !forceCheat) {
+  // ==================== 1000-Point Rating System (82% Accuracy & Formula Mastery, 10% Honesty, 8% Pace) ====================
+  function isFormulaTask(q) {
+    return q.t === "number" || q.t === "match" || q.t === "multi" || Boolean(q.diag);
+  }
+
+  function calcRating(answers, variant, correctCount, total, pct, violationsCount, elapsedSec, maxSec, forceCheat) {
+    // Weighted mastery: formula/problem/graph/match/multi tasks carry 1.35x weight vs 1.0x basic theory!
+    let weightedEarned = 0;
+    let weightedMax = 0;
+    let formulaCorrect = 0;
+    let formulaTotal = 0;
+
+    const ansById = new Map();
+    answers.forEach((a) => ansById.set(a.q.id, a));
+
+    variant.forEach((q) => {
+      const fTask = isFormulaTask(q);
+      const w = fTask ? 1.35 : 1.0;
+      weightedMax += w;
+      if (fTask) formulaTotal++;
+      const a = ansById.get(q.id);
+      if (a && a.isCorrect) {
+        weightedEarned += w;
+        if (fTask) formulaCorrect++;
+      }
+    });
+
+    const formulaPct = formulaTotal > 0 ? Math.round((formulaCorrect / formulaTotal) * 100) : pct;
+    const masteryRatio = weightedMax > 0 ? (weightedEarned / weightedMax) : 0;
+    const accPts = Math.round(masteryRatio * 820); // 82% of rating = accuracy & formula mastery!
+    const honestyPts = forceCheat ? 0 : (violationsCount === 0 ? 100 : 0); // 10% honesty bonus
+    let pacePts = 0; // 8% pace bonus (only when accuracy >= 55% and no cheating)
+    if (pct >= 55 && violationsCount === 0 && !forceCheat) {
       const budgetSec = cfg.totalMinutes * 60;
       const ratio = Math.max(0, Math.min(1, 1 - elapsedSec / Math.max(60, budgetSec)));
-      pacePts = Math.round(60 + ratio * 90);
-      if (maxSec >= 55) pacePts = Math.max(0, pacePts - 40);
+      pacePts = Math.round(30 + ratio * 50);
+      if (maxSec >= 55) pacePts = Math.max(0, pacePts - 25);
     }
-    let points = Math.min(1000, accPts + honestyPts + pacePts);
+
+    let points = Math.max(0, Math.min(1000, accPts + honestyPts + pacePts - (violationsCount > 1 ? (violationsCount - 1) * 70 : 0)));
     if (forceCheat) points = Math.round(points * 0.5);
 
     let league = "📘 Базовый";
     if (forceCheat) league = "🚫 Дисквалификация";
     else if (points >= 900) league = "🏆 Элита";
-    else if (points >= 750) league = "🥇 Золото";
-    else if (points >= 600) league = "🥈 Серебро";
-    else if (points >= 450) league = "🥉 Бронза";
+    else if (points >= 760) league = "🥇 Золото";
+    else if (points >= 620) league = "🥈 Серебро";
+    else if (points >= 460) league = "🥉 Бронза";
 
-    return { points, league, accPts, honestyPts, pacePts };
+    return { points, league, accPts, honestyPts, pacePts, formulaPct };
   }
 
   // ==================== Finish & Telegram Delivery ====================
@@ -1248,7 +1303,7 @@
     const maxSec = times.length ? Math.max(...times).toFixed(1) : "0";
     const slowCorrectCount = state.answers.filter((a) => !a.burned && a.isCorrect && a.timeSpentSec >= 55).length;
 
-    const rating = calcRating(correctCount, total, pct, violations.length, elapsedSec, Number(maxSec), state.forceFinishedByCheat);
+    const rating = calcRating(state.answers, state.variant, correctCount, total, pct, violations.length, elapsedSec, Number(maxSec), state.forceFinishedByCheat);
 
     let aiRisk = "🟢 Низкий";
     if (state.forceFinishedByCheat || violations.length >= 2) aiRisk = "🔴 Высокий";
@@ -1284,10 +1339,21 @@
     $("resultSub").textContent = `Группа ${state.studentGroup} • ${state.studentFullName} • ${reasonText}`;
     $("resErrors").textContent = String(errorCount);
     $("resScore").textContent = `${correctCount} / ${total} (${pct}%)`;
-    $("resGrade").textContent = `${grade} / 10`;
+    $("resFormulaPct").textContent = `${rating.formulaPct}%`;
     $("resRatingLeague").textContent = rating.league;
     $("resRatingPoints").textContent = `${rating.points} / 1000`;
-    $("resRatingBreakdown").textContent = `Точность ${rating.accPts} • Честность ${rating.honestyPts} • Темп ${rating.pacePts}`;
+    $("resRatingBreakdown").textContent = `Формулы и точность ${rating.accPts}/820 • Честность ${rating.honestyPts}/100 • Темп ${rating.pacePts}/80`;
+
+    const penBox = $("resPenaltyBox");
+    if (penBox) {
+      if (state.roulettePenalties.length > 0) {
+        penBox.classList.remove("hidden");
+        penBox.innerHTML = `<strong>🎰 Выпавшие учебные штрафы за нарушения:</strong><ul style="margin:6px 0 0;padding-left:18px;">` +
+          state.roulettePenalties.map((p) => `<li>${escapeHtml(p)}</li>`).join("") + `</ul>`;
+      } else {
+        penBox.classList.add("hidden");
+      }
+    }
 
     let honestyStatus = "🟢 Чисто";
     if (state.forceFinishedByCheat) honestyStatus = "🔴 Прерван за нарушения";
@@ -1327,17 +1393,19 @@
       ? "🟢 Нарушений нет"
       : violations.map((v) => `• [${v.time}] В${v.qNum}: ${escapeHtml(v.label)}`).join("\n");
     const weakText = weakParas.length ? weakParas.join(", ") : "без ошибок";
-    const dataLine = `DATA|${state.studentGroup}|${state.studentLastName}|${state.studentFirstName}|${errorCount}|${correctCount}|${total}|${grade}|${violations.length}|${formatTime(elapsedSec)}|${rating.points}|${rating.league}`;
+    const penSummary = state.roulettePenalties.length ? state.roulettePenalties.join("; ") : "—";
+    const dataLine = `DATA|${state.studentGroup}|${state.studentLastName}|${state.studentFirstName}|${errorCount}|${correctCount}|${total}|${grade}|${violations.length}|${formatTime(elapsedSec)}|${rating.points}|${rating.league}|${rating.formulaPct}|${penSummary.replace(/\|/g, "/")}`;
 
     const tgMsg = [
       `${grpTag}`,
       `👤 <b>${escapeHtml(state.studentLastName)} ${escapeHtml(state.studentFirstName)}</b>`,
-      `🏫 <b>Группа:</b> ${escapeHtml(state.studentGroup)}`,
+      `🏫 <b>Группа / Класс:</b> ${escapeHtml(state.studentGroup)}`,
       `❌ <b>Ошибок:</b> <b>${errorCount}</b> из ${total}` + (state.extraQuestionsAdded ? ` (включая +${state.extraQuestionsAdded} штрафных вопр.)` : ""),
-      `✅ <b>Верно:</b> ${correctCount}/${total} (${pct}%) • <b>Отметка: ${grade}</b>`,
-      `🏆 <b>Рейтинг:</b> <b>${rating.points}/1000</b> (${rating.league})`,
+      `✅ <b>Точность:</b> ${correctCount}/${total} (${pct}%) • <b>Формулы/задачи:</b> ${rating.formulaPct}%`,
+      `🏆 <b>Рейтинг:</b> <b>${rating.points}/1000</b> (${rating.league}) • <i>Рек. отметка для учителя: ${grade}</i>`,
       `⏱ <b>Время:</b> ${formatTime(elapsedSec)} (ср. ${avgSec} с, макс. ${maxSec} с) • Таймер: ×${state.speedMultiplier.toFixed(1)}` + (state.lateJoinSec >= 60 ? ` • Опоздание входа: +${Math.round(state.lateJoinSec / 60)} мин` : ""),
       `🛡️ <b>Анти-чит (${violations.length}/${cfg.maxViolations}):</b> ${state.forceFinishedByCheat ? "🔴 ПРЕРВАН" : violations.length ? "🟡 НАРУШЕНИЯ" : "🟢 ЧИСТО"} • Риск ИИ: ${aiRisk}`,
+      state.roulettePenalties.length ? `🎰 <b>Штраф-последствие:</b> ${escapeHtml(penSummary)}` : "",
       (cfg.tapCheck && (state.tapChecksPassed || state.tapChecksFailed)) ? `🎯 Проверки внимания: пройдено ${state.tapChecksPassed}, провалено ${state.tapChecksFailed}` : "",
       state.clockSpoofed ? `🚨 <b>ВНИМАНИЕ: на телефоне скручены часы (синхронизировано по серверу)!</b>` : "",
       state.timerTampered ? `🚨 <b>ВНИМАНИЕ: обнаружена попытка заморозить таймер через консоль!</b>` : "",
