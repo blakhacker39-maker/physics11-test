@@ -134,27 +134,70 @@
     return shuffle(picked);
   }
 
+  const ANSWER_SALT = "PH11_HASH_2026_V2";
+
+  async function sha256Hex(str) {
+    const bytes = new TextEncoder().encode(str);
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    const K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const len = bytes.length, bitLen = len * 8, padLen = ((len + 9 + 63) & ~63);
+    const msg = new Uint8Array(padLen); msg.set(bytes); msg[len] = 0x80;
+    const dv = new DataView(msg.buffer);
+    dv.setUint32(padLen - 4, bitLen >>> 0, false);
+    dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+    const W = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let i = 0; i < padLen; i += 64) {
+      for (let j = 0; j < 16; j++) W[j] = dv.getUint32(i + j * 4, false);
+      for (let j = 16; j < 64; j++) {
+        const s0 = rotr(W[j-15], 7) ^ rotr(W[j-15], 18) ^ (W[j-15] >>> 3);
+        const s1 = rotr(W[j-2], 17) ^ rotr(W[j-2], 19) ^ (W[j-2] >>> 10);
+        W[j] = (W[j-16] + s0 + W[j-7] + s1) >>> 0;
+      }
+      let [a,b,c,d,e,f,g,h] = H;
+      for (let j = 0; j < 64; j++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[j] + W[j]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H = [H[0]+a,H[1]+b,H[2]+c,H[3]+d,H[4]+e,H[5]+f,H[6]+g,H[7]+h].map((v) => v >>> 0);
+    }
+    return H.map((v) => v.toString(16).padStart(8, "0")).join("");
+  }
+
+  function normNumStr(val) {
+    const f = Number(String(val).replace(",", ".").replace(/\s+/g, ""));
+    if (Number.isNaN(f) || !Number.isFinite(f)) return null;
+    if (Math.abs(f - Math.round(f)) < 1e-9) return String(Math.round(f));
+    return f.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  }
+
   function prepareQuestionInstance(q) {
     const inst = Object.assign({}, q);
-    if (q.t === "single") {
-      const indexed = q.o.map((text, idx) => ({ text, isCorrect: idx === q.a }));
-      inst.shuffledOptions = shuffle(indexed);
-    } else if (q.t === "multi") {
-      const correctSet = new Set(q.a);
-      const indexed = q.o.map((text, idx) => ({ text, isCorrect: correctSet.has(idx) }));
-      inst.shuffledOptions = shuffle(indexed);
+    if (q.t === "single" || q.t === "multi") {
+      inst.shuffledOptions = shuffle(q.o.map((text) => ({ text })));
     } else if (q.t === "match") {
-      inst.leftShuffled = shuffle(q.left.map((text, idx) => ({ pairId: idx, text })));
-      inst.rightShuffled = shuffle(q.right.map((text, idx) => ({ pairId: idx, text })));
+      inst.leftShuffled = shuffle(q.left.map((text) => ({ text })));
+      inst.rightShuffled = shuffle(q.right.map((text) => ({ text })));
     } else if (q.t === "order") {
-      const base = q.items.map((text, idx) => ({ correctPos: idx, text }));
-      let mixed = shuffle(base);
-      let tries = 0;
-      while (mixed.every((it, idx) => it.correctPos === idx) && tries < 10) {
-        mixed = shuffle(base);
-        tries++;
-      }
-      inst.initialOrder = mixed;
+      inst.initialOrder = shuffle(q.items.map((text, idx) => ({ seedIdx: idx, text })));
     }
     return inst;
   }
@@ -730,7 +773,7 @@
           </div>
         `;
         window.CanvasRenderer.renderTextCanvas(row.querySelector("canvas"), item.text, {
-          width: optW, fontSize: 14, fontWeight: "600", padX: 5, padY: 5, seed: q.id * 29 + item.correctPos
+          width: optW, fontSize: 14, fontWeight: "600", padX: 5, padY: 5, seed: q.id * 29 + item.seedIdx
         });
         row.querySelectorAll(".order-move-btn").forEach((b) => {
           b.addEventListener("click", () => {
@@ -762,33 +805,57 @@
     $("nextBtn").disabled = !ready;
   }
 
-  // ==================== Evaluate Answer ====================
-  function submitCurrentAnswer() {
+  // ==================== Evaluate Answer (Salted SHA-256 — Zero Plaintext Keys) ====================
+  async function submitCurrentAnswer() {
+    if (state.finished) return;
+    $("nextBtn").disabled = true;
+
+    // Anti-tamper wall-clock check: catches anyone who froze setInterval in Console!
+    const wallElapsedSec = (Date.now() - state.startedAtMs) / 1000;
+    if (wallElapsedSec > cfg.totalMinutes * 60 + 5) {
+      state.timerTampered = true;
+      finishExam("Превышено реальное время теста!");
+      return;
+    }
+
     const q = state.variant[state.currentIndex];
     const spent = Math.round(((Date.now() - state.qStartedAtMs) / 1000) * 10) / 10;
     let isCorrect = false;
 
     if (q.t === "single") {
-      isCorrect = Boolean(q.shuffledOptions[state.uiSingle] && q.shuffledOptions[state.uiSingle].isCorrect);
+      const chosen = q.shuffledOptions[state.uiSingle];
+      if (chosen) {
+        const h = await sha256Hex(`${ANSWER_SALT}::${q.id}::single::${chosen.text}`);
+        isCorrect = (h === q.h);
+      }
     } else if (q.t === "multi") {
-      let allMatch = true;
-      q.shuffledOptions.forEach((opt, idx) => {
-        if (opt.isCorrect !== state.uiMulti.has(idx)) allMatch = false;
-      });
-      isCorrect = allMatch;
+      const pickedTexts = Array.from(state.uiMulti)
+        .map((i) => q.shuffledOptions[i] && q.shuffledOptions[i].text)
+        .filter(Boolean)
+        .sort();
+      const h = await sha256Hex(`${ANSWER_SALT}::${q.id}::multi::${pickedTexts.join("||")}`);
+      isCorrect = (h === q.h);
     } else if (q.t === "match") {
-      let matched = 0;
+      const pairs = [];
       for (let l = 0; l < q.leftShuffled.length; l++) {
         const r = state.uiMatchPairs[l];
-        if (r !== undefined && q.leftShuffled[l].pairId === q.rightShuffled[r].pairId) matched++;
+        if (r !== undefined) {
+          pairs.push(`${q.leftShuffled[l].text}==>${q.rightShuffled[r].text}`);
+        }
       }
-      isCorrect = matched === q.leftShuffled.length;
+      pairs.sort();
+      const h = await sha256Hex(`${ANSWER_SALT}::${q.id}::match::${pairs.join("||")}`);
+      isCorrect = (h === q.h);
     } else if (q.t === "number") {
-      const val = Number(state.uiNumberVal.replace(",", ".").replace(/\s+/g, ""));
-      const tol = q.tol !== undefined ? q.tol : 0.01;
-      isCorrect = !Number.isNaN(val) && Math.abs(val - q.ans) <= tol;
+      const norm = normNumStr(state.uiNumberVal);
+      if (norm !== null) {
+        const h = await sha256Hex(`${ANSWER_SALT}::${q.id}::number::${norm}`);
+        isCorrect = (h === q.h);
+      }
     } else if (q.t === "order") {
-      isCorrect = state.uiOrderList.every((it, idx) => it.correctPos === idx);
+      const seq = state.uiOrderList.map((it) => it.text).join("||");
+      const h = await sha256Hex(`${ANSWER_SALT}::${q.id}::order::${seq}`);
+      isCorrect = (h === q.h);
     }
 
     state.answers.push({
@@ -908,6 +975,7 @@
       `✅ <b>Верно:</b> ${correctCount}/${total} (${pct}%) • <b>Отметка: ${grade}</b>`,
       `⏱ <b>Время:</b> ${formatTime(elapsedSec)} (ср. ${avgSec} с, макс. ${maxSec} с) • Таймер: ×${state.speedMultiplier.toFixed(1)}`,
       `🛡️ <b>Анти-чит (${violations.length}/${cfg.maxViolations}):</b> ${state.forceFinishedByCheat ? "🔴 ПРЕРВАН" : violations.length ? "🟡 НАРУШЕНИЯ" : "🟢 ЧИСТО"} • Риск ИИ: ${aiRisk}`,
+      state.timerTampered ? `🚨 <b>ВНИМАНИЕ: обнаружена попытка заморозить таймер через консоль!</b>` : "",
       burnedCount ? `🔥 Сожжено вопросов при сворачивании: ${burnedCount}` : "",
       violations.length ? violText : "",
       `📉 <b>Слабые §:</b> ${escapeHtml(weakText)}`,

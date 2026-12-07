@@ -17,6 +17,7 @@
       this.initialHeight = window.innerHeight;
       this.fullscreenRequested = false;
       this.ignoreNextFullscreenExit = false;
+      this._devtoolsTimer = null;
 
       // Bound handlers
       this._onVisibility = this._handleVisibility.bind(this);
@@ -64,11 +65,27 @@
       document.addEventListener("touchstart", this._onTouchStart, { capture: true, passive: false });
       window.addEventListener("beforeunload", this._onBeforeUnload);
 
+      // Periodic desktop DevTools open check (docked panel detection)
+      this._devtoolsTimer = setInterval(() => {
+        if (!this.active) return;
+        if (window.screen && window.screen.width >= 900) {
+          const dw = Math.abs((window.outerWidth || 0) - window.innerWidth);
+          const dh = Math.abs((window.outerHeight || 0) - window.innerHeight);
+          if (dw > 200 || dh > 220) {
+            this._recordStrike("devtools_open", "Открыта панель разработчика (DevTools)", "high");
+          }
+        }
+      }, 1500);
+
       this.tryEnterFullscreen();
     }
 
     stop() {
       this.active = false;
+      if (this._devtoolsTimer) {
+        clearInterval(this._devtoolsTimer);
+        this._devtoolsTimer = null;
+      }
       document.body.classList.remove("exam-active");
       document.removeEventListener("visibilitychange", this._onVisibility, true);
       window.removeEventListener("blur", this._onBlur, true);
@@ -255,5 +272,6 @@
     }
   }
 
-  global.AntiCheatEngine = AntiCheatEngine;
+  Object.freeze(AntiCheatEngine.prototype);
+  global.AntiCheatEngine = Object.freeze(AntiCheatEngine);
 })(window);
