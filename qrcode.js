@@ -1,27 +1,36 @@
-// Minimal ISO/IEC 18004 QR Code SVG Generator (Byte mode, EC Level L, Versions 1..15, up to 520 UTF-8 bytes)
+// ISO/IEC 18004 QR Code SVG & Canvas Generator (Byte mode, EC Level L, Versions 1..25, up to 1273 UTF-8 bytes)
 (function (global) {
   "use strict";
 
   // [version]: [totalCodewords, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data, alignPositions]
   const VINFO = {
-    1:  [26,   7,  1, 19, 0, 0,  []],
-    2:  [44,  10,  1, 34, 0, 0,  [6, 18]],
-    3:  [70,  15,  1, 55, 0, 0,  [6, 22]],
-    4:  [100, 20,  1, 80, 0, 0,  [6, 26]],
-    5:  [134, 26,  1, 108, 0, 0, [6, 30]],
-    6:  [172, 18,  2, 68, 0, 0,  [6, 34]],
-    7:  [196, 20,  2, 78, 0, 0,  [6, 22, 38]],
-    8:  [242, 24,  2, 97, 0, 0,  [6, 24, 42]],
-    9:  [292, 30,  2, 116, 0, 0, [6, 26, 46]],
-    10: [346, 18,  2, 68, 2, 69, [6, 28, 50]],
-    11: [404, 20,  4, 81, 0, 0,  [6, 30, 54]],
-    12: [466, 24,  2, 92, 2, 93, [6, 32, 58]],
-    13: [532, 26,  4, 107, 0, 0, [6, 34, 62]],
+    1:  [26,   7,  1, 19,  0, 0,   []],
+    2:  [44,  10,  1, 34,  0, 0,   [6, 18]],
+    3:  [70,  15,  1, 55,  0, 0,   [6, 22]],
+    4:  [100, 20,  1, 80,  0, 0,   [6, 26]],
+    5:  [134, 26,  1, 108, 0, 0,   [6, 30]],
+    6:  [172, 18,  2, 68,  0, 0,   [6, 34]],
+    7:  [196, 20,  2, 78,  0, 0,   [6, 22, 38]],
+    8:  [242, 24,  2, 97,  0, 0,   [6, 24, 42]],
+    9:  [292, 30,  2, 116, 0, 0,   [6, 26, 46]],
+    10: [346, 18,  2, 68,  2, 69,  [6, 28, 50]],
+    11: [404, 20,  4, 81,  0, 0,   [6, 30, 54]],
+    12: [466, 24,  2, 92,  2, 93,  [6, 32, 58]],
+    13: [532, 26,  4, 107, 0, 0,   [6, 34, 62]],
     14: [581, 30,  3, 115, 1, 116, [6, 26, 46, 66]],
-    15: [655, 22,  5, 87, 1, 88, [6, 26, 48, 70]]
+    15: [655, 22,  5, 87,  1, 88,  [6, 26, 48, 70]],
+    16: [733, 24,  5, 98,  1, 99,  [6, 26, 50, 74]],
+    17: [815, 28,  1, 107, 5, 108, [6, 30, 54, 78]],
+    18: [901, 30,  5, 120, 1, 121, [6, 30, 56, 82]],
+    19: [991, 28,  3, 113, 4, 114, [6, 30, 58, 86]],
+    20: [1085, 28, 3, 107, 5, 108, [6, 34, 62, 90]],
+    21: [1156, 28, 4, 116, 4, 117, [6, 28, 50, 72, 94]],
+    22: [1258, 28, 2, 111, 7, 112, [6, 26, 50, 74, 98]],
+    23: [1364, 30, 4, 121, 5, 122, [6, 30, 54, 78, 102]],
+    24: [1474, 30, 6, 117, 4, 118, [6, 28, 54, 80, 106]],
+    25: [1588, 26, 8, 106, 4, 107, [6, 32, 58, 84, 110]]
   };
 
-  // GF(256) log/exp tables with primitive poly 0x11d
   const EXP = new Uint8Array(512);
   const LOG = new Uint8Array(256);
   (function initGF() {
@@ -66,12 +75,11 @@
   }
 
   function pickVersion(byteLen) {
-    for (let v = 1; v <= 15; v++) {
+    for (let v = 1; v <= 25; v++) {
       const info = VINFO[v];
       const dataCap = info[2] * info[3] + info[4] * info[5];
       const countBits = v <= 9 ? 8 : 16;
-      const totalBitsNeeded = 4 + countBits + byteLen * 8;
-      if (totalBitsNeeded <= dataCap * 8) return v;
+      if (4 + countBits + byteLen * 8 <= dataCap * 8) return v;
     }
     return -1;
   }
@@ -84,12 +92,10 @@
       for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
     };
 
-    // Byte mode indicator = 0100
     pushBits(0b0100, 4);
     pushBits(bytes.length, version <= 9 ? 8 : 16);
     for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
 
-    // Terminator up to 4 zero bits
     const maxBits = dataCap * 8;
     const term = Math.min(4, maxBits - bits.length);
     for (let i = 0; i < term; i++) bits.push(0);
@@ -108,7 +114,6 @@
       pIdx++;
     }
 
-    // Split into RS blocks & interleave
     const ecPer = info[1];
     const blocks = [];
     const ecs = [];
@@ -140,7 +145,6 @@
   }
 
   function calcFormatBits(mask) {
-    // EC Level L = 01
     const data = (0b01 << 3) | mask;
     let rem = data;
     for (let i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >>> 9) & 1) * 0x537);
@@ -169,7 +173,6 @@
       }
     };
 
-    // Finder patterns + separators
     const drawFinder = (r0, c0) => {
       for (let dr = -1; dr <= 7; dr++) {
         for (let dc = -1; dc <= 7; dc++) {
@@ -184,13 +187,11 @@
     drawFinder(0, size - 7);
     drawFinder(size - 7, 0);
 
-    // Timing patterns
     for (let i = 8; i < size - 8; i++) {
       setFunc(6, i, i % 2 === 0);
       setFunc(i, 6, i % 2 === 0);
     }
 
-    // Alignment patterns
     const aligns = VINFO[version][6];
     for (let i = 0; i < aligns.length; i++) {
       for (let j = 0; j < aligns.length; j++) {
@@ -204,7 +205,6 @@
       }
     }
 
-    // Reserve format & dark module
     setFunc(size - 8, 8, 1);
     for (let i = 0; i <= 8; i++) {
       if (i !== 6) { setFunc(8, i, 0); setFunc(i, 8, 0); }
@@ -214,7 +214,6 @@
       if (i < 7) setFunc(size - 1 - i, 8, 0);
     }
 
-    // Version info for version >= 7
     if (version >= 7) {
       const vbits = calcVersionBits(version);
       for (let i = 0; i < 18; i++) {
@@ -225,7 +224,6 @@
       }
     }
 
-    // Place codewords in zigzag
     const codewords = encodeData(bytes, version);
     let bitIdx = 0;
     const totalBits = codewords.length * 8;
@@ -248,7 +246,6 @@
       }
     }
 
-    // Apply mask 0 ((r + c) % 2 === 0) — simple, clean, standard compliant
     const mask = 0;
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
@@ -258,7 +255,6 @@
       }
     }
 
-    // Write format info
     const fbits = calcFormatBits(mask);
     for (let i = 0; i <= 5; i++) mod[8][i] = (fbits >>> (14 - i)) & 1;
     mod[8][7] = (fbits >>> 8) & 1;
@@ -280,13 +276,34 @@
     let d = "";
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        if (m[r][c]) {
-          d += `M${c + qz},${r + qz}h1v1h-1z`;
-        }
+        if (m[r][c]) d += `M${c + qz},${r + qz}h1v1h-1z`;
       }
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#ffffff"/><path d="${d}" fill="#0f172a"/></svg>`;
   }
 
-  global.MiniQR = { toSvg, buildMatrix };
+  function toCanvasDataUrl(text, pxSize, quietZone) {
+    const qz = quietZone === undefined ? 4 : quietZone;
+    const m = buildMatrix(text);
+    if (!m) return null;
+    const size = m.length;
+    const total = size + qz * 2;
+    const scale = Math.max(4, Math.floor((pxSize || 512) / total));
+    const dim = total * scale;
+    const cvs = document.createElement("canvas");
+    cvs.width = dim;
+    cvs.height = dim;
+    const ctx = cvs.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, dim, dim);
+    ctx.fillStyle = "#000000";
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (m[r][c]) ctx.fillRect((c + qz) * scale, (r + qz) * scale, scale, scale);
+      }
+    }
+    return cvs.toDataURL("image/png");
+  }
+
+  global.MiniQR = { toSvg, toCanvasDataUrl, buildMatrix };
 })(window);

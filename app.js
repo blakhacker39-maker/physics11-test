@@ -39,7 +39,26 @@
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const parsed = JSON.parse(new TextDecoder("utf-8").decode(bytes));
-      const cfg = Object.assign({}, DEFAULT_CONFIG, parsed);
+      // Support both compact short keys (for crisp small QR codes) and full keys
+      const expanded = {
+        title: parsed.t !== undefined ? parsed.t : parsed.title,
+        qCount: parsed.n !== undefined ? parsed.n : parsed.qCount,
+        totalMinutes: parsed.m !== undefined ? parsed.m : parsed.totalMinutes,
+        maxViolations: parsed.v !== undefined ? parsed.v : parsed.maxViolations,
+        penaltySec: parsed.p !== undefined ? parsed.p : parsed.penaltySec,
+        speedStep: parsed.s !== undefined ? parsed.s : parsed.speedStep,
+        burnOnCheat: parsed.b !== undefined ? Boolean(parsed.b) : parsed.burnOnCheat,
+        singleAttempt: parsed.a !== undefined ? Boolean(parsed.a) : parsed.singleAttempt,
+        paragraphs: parsed.r !== undefined ? parsed.r : parsed.paragraphs,
+        groups: parsed.g !== undefined ? parsed.g : parsed.groups,
+        accessCode: parsed.k !== undefined ? parsed.k : parsed.accessCode,
+        sessionId: parsed.i !== undefined ? parsed.i : parsed.sessionId,
+        tgToken: parsed.tk !== undefined ? parsed.tk : parsed.tgToken,
+        tgChatId: parsed.ci !== undefined ? parsed.ci : parsed.tgChatId,
+        workerUrl: parsed.w !== undefined ? parsed.w : parsed.workerUrl
+      };
+      Object.keys(expanded).forEach((k) => { if (expanded[k] === undefined) delete expanded[k]; });
+      const cfg = Object.assign({}, DEFAULT_CONFIG, expanded);
       cfg.isDemo = !(cfg.workerUrl || (cfg.tgToken && cfg.tgChatId));
       if (!Array.isArray(cfg.paragraphs) || cfg.paragraphs.length === 0) {
         cfg.paragraphs = DEFAULT_CONFIG.paragraphs.slice();

@@ -91,8 +91,9 @@
       }
       $("tgChatId").value = foundId;
       savePrefs();
-      status.textContent = `✅ Найден Chat ID: ${foundId}${foundName ? " (" + foundName + ")" : ""}!`;
+      status.textContent = `✅ Найден Chat ID: ${foundId}${foundName ? " (" + foundName + ")" : ""}! QR-код и ссылка уже обновлены ниже.`;
       status.style.color = "#6ee7b7";
+      generateStudentLink(true);
     } catch (err) {
       status.textContent = "❌ Ошибка: " + err.message;
       status.style.color = "#fca5a5";
@@ -160,54 +161,52 @@
     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
 
-  function generateStudentLink() {
+  function generateStudentLink(silent) {
     const paragraphs = Array.from(document.querySelectorAll(".para-cb:checked")).map((cb) => Number(cb.value));
     if (paragraphs.length === 0) {
-      alert("Выберите хотя бы один параграф!");
+      if (!silent) alert("Выберите хотя бы один параграф!");
       return;
     }
 
     const token = $("tgToken").value.trim();
     const chatId = $("tgChatId").value.trim();
     const workerUrl = $("workerUrl").value.trim();
-
-    if (!workerUrl && (!token || !chatId)) {
-      const proceed = confirm("Telegram Bot Token или Chat ID не указаны — ссылка откроется в демо-режиме (без отправки в Telegram). Всё равно создать?");
-      if (!proceed) return;
-    }
+    const hasTg = Boolean(workerUrl || (token && chatId && !chatId.startsWith("@")));
 
     savePrefs();
 
+    // Compact keys keep the QR code small, clean, and fast to scan from classroom distance
+    const defaultTitle = "Контрольный тест по физике (§ 1–§ 15)";
+    const titleVal = $("cfgTitle").value.trim();
     const cfgObj = {
-      title: $("cfgTitle").value.trim() || "Контрольный тест по физике (11 класс)",
-      qCount: Number($("cfgQCount").value),
-      totalMinutes: Number($("cfgMinutes").value),
-      maxViolations: Number($("cfgMaxViol").value),
-      penaltySec: Number($("cfgPenalty").value),
-      speedStep: Number($("cfgSpeedStep").value),
-      burnOnCheat: $("cfgBurnOnCheat").checked,
-      singleAttempt: $("cfgSingleAttempt").checked,
-      paragraphs,
-      sessionId: currentSessionId
+      n: Number($("cfgQCount").value),
+      m: Number($("cfgMinutes").value),
+      v: Number($("cfgMaxViol").value),
+      p: Number($("cfgPenalty").value),
+      s: Number($("cfgSpeedStep").value),
+      b: $("cfgBurnOnCheat").checked ? 1 : 0,
+      a: $("cfgSingleAttempt").checked ? 1 : 0,
+      i: currentSessionId
     };
+    if (titleVal && titleVal !== defaultTitle) cfgObj.t = titleVal;
+    if (paragraphs.length < 15) cfgObj.r = paragraphs;
 
     const code = $("cfgAccessCode").value.trim();
-    if (code) cfgObj.accessCode = code;
+    if (code) cfgObj.k = code;
 
     const groupsRaw = $("cfgGroups").value.trim();
     if (groupsRaw) {
-      cfgObj.groups = groupsRaw.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+      cfgObj.g = groupsRaw.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
     }
 
     if (workerUrl) {
-      cfgObj.workerUrl = workerUrl;
-    } else if (token && chatId) {
-      cfgObj.tgToken = token;
-      cfgObj.tgChatId = chatId;
+      cfgObj.w = workerUrl;
+    } else if (token && chatId && !chatId.startsWith("@")) {
+      cfgObj.tk = token;
+      cfgObj.ci = chatId;
     }
 
     const encoded = encodeConfig(cfgObj);
-    // Build clean URL to index.html in the same folder
     const baseUrl = new URL("index.html", window.location.href).href;
     const fullUrl = `${baseUrl}#c=${encoded}`;
 
@@ -215,23 +214,75 @@
     $("openTestLink").href = fullUrl;
     $("outputCard").classList.remove("hidden");
 
-    // Generate offline SVG QR code
+    const badge = $("qrModeBadge");
+    if (hasTg) {
+      badge.className = "alert alert-success";
+      badge.innerHTML = "✅ <strong>Telegram подключён!</strong> Этот QR-код и ссылка уже готовы для класса — результаты прилетят прямо к вам в бота.";
+    } else {
+      badge.className = "alert alert-warn";
+      badge.innerHTML = "⚠️ <strong>Демо-ссылка (Telegram не подключён):</strong> вставьте Bot Token и цифровой Chat ID в Шаге 1 — QR-код обновится автоматически.";
+    }
+
     const svg = window.MiniQR ? window.MiniQR.toSvg(fullUrl, 4) : null;
     if (svg) {
       $("qrSvgHolder").innerHTML = svg;
-      $("qrCaption").textContent = cfgObj.title;
+      $("qrCaption").textContent = titleVal || defaultTitle;
       $("qrWrap").classList.remove("hidden");
     } else {
-      $("qrWrap").classList.add("hidden");
+      $("qrSvgHolder").innerHTML = `<div style="color:#dc2626;font-size:13px;">Ссылка слишком длинная для QR — сократите название или список групп.</div>`;
     }
 
-    $("outputCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!silent) {
+      $("outputCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
-  $("generateBtn").addEventListener("click", generateStudentLink);
+  $("generateBtn").addEventListener("click", () => generateStudentLink(false));
   $("newSessionBtn").addEventListener("click", () => {
     currentSessionId = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    generateStudentLink();
+    generateStudentLink(true);
+  });
+
+  // Auto-update QR live whenever any setting or Telegram field changes
+  ["tgToken", "tgChatId", "workerUrl", "cfgTitle", "cfgQCount", "cfgMinutes", "cfgMaxViol",
+   "cfgPenalty", "cfgSpeedStep", "cfgAccessCode", "cfgGroups", "cfgBurnOnCheat", "cfgSingleAttempt"]
+    .forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("input", () => generateStudentLink(true));
+      el.addEventListener("change", () => generateStudentLink(true));
+    });
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains("para-cb")) {
+      generateStudentLink(true);
+    }
+  });
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => setTimeout(() => generateStudentLink(true), 10));
+  });
+
+  // Fullscreen QR Modal + PNG Download
+  $("fullscreenQrBtn").addEventListener("click", () => {
+    const url = $("generatedUrlBox").textContent;
+    const svg = window.MiniQR ? window.MiniQR.toSvg(url, 4) : null;
+    if (!svg) return;
+    $("qrModalSvg").innerHTML = svg;
+    $("qrModalTitle").textContent = $("cfgTitle").value.trim() || "Тест по физике (§ 1–§ 15)";
+    const code = $("cfgAccessCode").value.trim();
+    $("qrModalSub").textContent = code ? `Код доступа: ${code}` : "Отсканируйте камерой телефона и введите группу, фамилию и имя";
+    $("qrModal").classList.remove("hidden");
+  });
+  $("closeQrModalBtn").addEventListener("click", () => $("qrModal").classList.add("hidden"));
+  $("qrModal").addEventListener("click", () => $("qrModal").classList.add("hidden"));
+
+  $("downloadQrBtn").addEventListener("click", () => {
+    const url = $("generatedUrlBox").textContent;
+    const dataUrl = window.MiniQR ? window.MiniQR.toCanvasDataUrl(url, 700, 4) : null;
+    if (!dataUrl) return;
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = "fizika11_test_qr.png";
+    a.click();
   });
 
   $("copyUrlBtn").addEventListener("click", () => {
@@ -352,4 +403,5 @@
 
   initParagraphCheckboxes();
   loadSavedPrefs();
+  generateStudentLink(true);
 })();

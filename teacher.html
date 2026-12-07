@@ -169,26 +169,38 @@
       </div>
     </section>
 
-    <!-- Step 3: Generated Link & QR Code -->
-    <section id="outputCard" class="card hidden">
+    <!-- Step 3: Generated Link & QR Code (Always visible & updates live!) -->
+    <section id="outputCard" class="card">
       <h2><span class="step-badge">3</span> Готовая ссылка и QR-код для класса</h2>
-      <p class="muted" style="margin-top:0;">
-        Отправьте эту ссылку в школьный чат или выведите QR-код на экран/доску. Каждый ученик получит свой уникальный набор вопросов из 90 заданий, а результаты прилетят к вам в Telegram!
-      </p>
-
-      <div class="code-box" id="generatedUrlBox"></div>
-
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;">
-        <button type="button" id="copyUrlBtn" class="btn btn-primary btn-sm">📋 Скопировать ссылку</button>
-        <a id="openTestLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">🚀 Проверить тест самому</a>
-        <button type="button" id="newSessionBtn" class="btn btn-secondary btn-sm">🔄 Новый ID сессии (сбросить блок повторных попыток)</button>
+      <div id="qrModeBadge" class="alert alert-warn" style="margin-top:0;">
+        ⚠️ Сейчас ссылка в демо-режиме — вставьте Bot Token и Chat ID в Шаге 1, и QR-код автоматически обновится для вашего бота!
       </div>
 
-      <div id="qrWrap" class="qr-card hidden">
+      <div id="qrWrap" class="qr-card">
         <div id="qrSvgHolder"></div>
         <div style="font-size:13px;font-weight:700;text-align:center;" id="qrCaption">Сканируйте камерой телефона</div>
       </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0 16px;">
+        <button type="button" id="copyUrlBtn" class="btn btn-primary btn-sm">📋 Скопировать ссылку</button>
+        <button type="button" id="fullscreenQrBtn" class="btn btn-success btn-sm">🖥️ QR на весь экран (для доски)</button>
+        <button type="button" id="downloadQrBtn" class="btn btn-secondary btn-sm">💾 Скачать QR (PNG)</button>
+        <a id="openTestLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">🚀 Проверить тест</a>
+        <button type="button" id="newSessionBtn" class="btn btn-secondary btn-sm">🔄 Новый ID сессии</button>
+      </div>
+
+      <div class="code-box" id="generatedUrlBox"></div>
     </section>
+
+    <!-- Fullscreen QR Modal for Classroom Screen -->
+    <div id="qrModal" class="shield-overlay hidden" style="background:rgba(5,9,22,0.96);cursor:pointer;">
+      <div style="background:#fff;color:#0f172a;padding:28px;border-radius:20px;text-align:center;max-width:92vw;max-height:92vh;" onclick="event.stopPropagation()">
+        <div id="qrModalTitle" style="font-size:20px;font-weight:800;margin-bottom:14px;">Сканируйте QR-код камерой телефона</div>
+        <div id="qrModalSvg" style="width:min(70vw, 440px);height:min(70vw, 440px);margin:0 auto;"></div>
+        <div id="qrModalSub" style="margin-top:12px;font-size:14px;color:#475569;"></div>
+        <button type="button" id="closeQrModalBtn" class="btn btn-primary btn-sm" style="margin-top:16px;">Закрыть</button>
+      </div>
+    </div>
 
     <!-- Step 4: Group Sorting & Excel Export -->
     <section class="card">
