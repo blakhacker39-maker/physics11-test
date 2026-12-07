@@ -7,12 +7,15 @@
     qCount: 30,
     totalMinutes: 20,
     perQSec: 45,           // per-question countdown cap (0 = disabled)
-    peekMode: false,       // Hold-to-Read anti-photo curtain
+    peekMode: false,       // Hold-to-Read anti-photo curtain (optional)
+    tapCheck: true,        // random "👆 Я ЗДЕСЬ! (4с)" attention button (anti-photo/anti-2nd-phone)
+    extraQPerCheat: 2,     // penalty extra questions added to exam per violation
+    startTs: 0,            // synchronized lobby start time (Unix seconds; 0 = start immediately)
     endTs: 0,              // shared class deadline (Unix seconds; 0 = individual timer)
     maxViolations: 3,
     penaltySec: 60,        // seconds deducted per violation
     speedStep: 0.5,        // timer speed multiplier boost per violation (1.0 -> 1.5 -> 2.0)
-    burnOnCheat: true,     // burn current question (0 pts) & advance on tab switch / screenshot
+    burnOnCheat: true,     // burn current question (0 pts) & advance on violation
     singleAttempt: true,   // lock device after completion for this sessionId
     paragraphs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     groups: [],
@@ -55,6 +58,9 @@
         totalMinutes: parsed.m !== undefined ? parsed.m : parsed.totalMinutes,
         perQSec: parsed.q !== undefined ? Number(parsed.q) : parsed.perQSec,
         peekMode: parsed.pk !== undefined ? Boolean(parsed.pk) : parsed.peekMode,
+        tapCheck: parsed.tc !== undefined ? Boolean(parsed.tc) : parsed.tapCheck,
+        extraQPerCheat: parsed.eq !== undefined ? Number(parsed.eq) : parsed.extraQPerCheat,
+        startTs: parsed.st !== undefined ? Number(parsed.st) : parsed.startTs,
         endTs: parsed.e !== undefined ? Number(parsed.e) : parsed.endTs,
         maxViolations: parsed.v !== undefined ? parsed.v : parsed.maxViolations,
         penaltySec: parsed.p !== undefined ? parsed.p : parsed.penaltySec,
@@ -265,6 +271,15 @@
     qStartedAtMs: 0,
     timerId: null,
     introSyncId: null,
+    lobbyTimerId: null,
+    tapDelayTimer: null,
+    tapExpireTimer: null,
+    tapCountdownTimer: null,
+    tapCheckActive: false,
+    nextTapAtIndex: 3,
+    tapChecksPassed: 0,
+    tapChecksFailed: 0,
+    extraQuestionsAdded: 0,
     lastTickMs: 0,
     serverOffsetMs: 0,
     clockSpoofed: false,
@@ -313,9 +328,36 @@
   const $ = (id) => document.getElementById(id);
 
   function refreshIntroDeadline() {
-    if (!cfg.endTs) return;
-    const leftSec = Math.floor((cfg.endTs * 1000 - realNowMs()) / 1000);
+    // Live floating-window pre-check on intro screen
+    const floatMsg = window.AntiCheatEngine && window.AntiCheatEngine.checkFloatingWindow
+      ? window.AntiCheatEngine.checkFloatingWindow()
+      : null;
+    const fWarn = $("floatWarnBanner");
+    if (fWarn) fWarn.classList.toggle("hidden", !floatMsg);
+
+    if (!cfg.endTs && !cfg.startTs) return;
+    const nowMs = realNowMs();
     const pill = $("syncDeadlinePill");
+
+    if (cfg.startTs && nowMs < cfg.startTs * 1000) {
+      const waitSec = Math.ceil((cfg.startTs * 1000 - nowMs) / 1000);
+      const startClock = new Date(cfg.startTs * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      if (pill) {
+        pill.className = "pill";
+        pill.textContent = `⏳ Старт в ${startClock} (через ${formatTime(waitSec)})`;
+      }
+      if (!$("startBtn").dataset.locked) {
+        $("startBtn").textContent = "Войти в зал ожидания";
+      }
+      return;
+    }
+
+    if (!$("startBtn").dataset.locked) {
+      $("startBtn").textContent = "Начать тест";
+    }
+
+    if (!cfg.endTs) return;
+    const leftSec = Math.floor((cfg.endTs * 1000 - nowMs) / 1000);
     const endClock = new Date(cfg.endTs * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
     if (leftSec <= 0) {
       if (pill) {
@@ -325,6 +367,7 @@
       $("lockBanner").innerHTML = `⌛ <strong>Время проведения теста истекло (завершён в ${endClock}).</strong> Вход по этому QR-коду закрыт.`;
       $("lockBanner").classList.remove("hidden");
       $("startBtn").disabled = true;
+      $("startBtn").dataset.locked = "1";
       $("startBtn").textContent = "Время теста вышло";
     } else if (pill) {
       pill.className = leftSec <= 300 ? "pill danger" : "pill warn";
@@ -368,30 +411,52 @@
 
     $("examInfoPills").innerHTML = `
       <span class="pill">🎲 ${actualQ} заданий</span>
-      ${cfg.endTs ? `<span class="pill warn" id="syncDeadlinePill">⏱ Общее окно: ${cfg.totalMinutes} мин</span>` : `<span class="pill">⏱ ${cfg.totalMinutes} мин</span>`}
+      ${(cfg.endTs || cfg.startTs) ? `<span class="pill warn" id="syncDeadlinePill">⏱ Общее окно: ${cfg.totalMinutes} мин</span>` : `<span class="pill">⏱ ${cfg.totalMinutes} мин</span>`}
       ${cfg.perQSec > 0 ? `<span class="pill warn">⏳ ${cfg.perQSec} с / вопрос</span>` : ""}
-      ${cfg.peekMode ? `<span class="pill">📸 Анти-фото шторка</span>` : ""}
-      <span class="pill danger">🛡️ Лимит нарушений: ${cfg.maxViolations}</span>
+      ${cfg.extraQPerCheat > 0 ? `<span class="pill danger">➕ +${cfg.extraQPerCheat} вопр. за нарушение</span>` : ""}
+      ${cfg.tapCheck ? `<span class="pill">🎯 Проверка внимания</span>` : ""}
     `;
 
     // Check single-attempt device lock first
     const lockKey = "ph11_done_" + cfg.sessionId;
-    const prevDone = localStorage.getItem(lockKey);
+    let prevDone = localStorage.getItem(lockKey);
+    // Lock auto-expires after 3 hours and never carries over to a new lesson (new sessionId / new endTs)
+    if (prevDone) {
+      try {
+        const chk = JSON.parse(prevDone);
+        const tooOld = !chk.ts || (Date.now() - chk.ts) > 3 * 3600 * 1000;
+        const otherLesson = (chk.end || 0) !== (cfg.endTs || 0);
+        if (tooOld || otherLesson) {
+          localStorage.removeItem(lockKey);
+          prevDone = null;
+        }
+      } catch (_) {
+        localStorage.removeItem(lockKey);
+        prevDone = null;
+      }
+    }
+    // Housekeeping: drop all stale locks from previous lessons so old phones never see "already passed"
+    try {
+      Object.keys(localStorage).forEach((k) => {
+        if (k.indexOf("ph11_done_") === 0 && k !== lockKey) localStorage.removeItem(k);
+      });
+    } catch (_) {}
     if (cfg.singleAttempt && !cfg.isDemo && prevDone) {
       try {
         const info = JSON.parse(prevDone);
         $("lockBanner").innerHTML = `🔒 <strong>Повторная попытка заблокирована.</strong> Тест уже пройден с этого устройства (${escapeHtml(info.name)}, гр. ${escapeHtml(info.grp)} — ошибок: ${escapeHtml(info.errors)}, ${escapeHtml(info.time)}).`;
         $("lockBanner").classList.remove("hidden");
         $("startBtn").disabled = true;
+        $("startBtn").dataset.locked = "1";
         $("startBtn").textContent = "Попытка уже использована";
       } catch (_) {}
     }
 
-    if (cfg.endTs) {
+    if (cfg.endTs || cfg.startTs) {
       syncServerClock().then(() => refreshIntroDeadline());
-      refreshIntroDeadline();
-      state.introSyncId = setInterval(refreshIntroDeadline, 1000);
     }
+    refreshIntroDeadline();
+    state.introSyncId = setInterval(refreshIntroDeadline, 1000);
   }
 
   function getWatermark() {
@@ -399,17 +464,28 @@
     return `Гр.${state.studentGroup} • ${state.studentLastName} ${state.studentFirstName} • ${now}`;
   }
 
-  // ==================== Start Exam ====================
+  // ==================== Start Exam (with Floating-Window Block & Synchronized Lobby) ====================
   function startExam(e) {
     e.preventDefault();
+    const errEl = $("startError");
+    errEl.classList.add("hidden");
+
+    // Block starting inside an Android Floating Window / Split-Screen!
+    const floatMsg = window.AntiCheatEngine && window.AntiCheatEngine.checkFloatingWindow
+      ? window.AntiCheatEngine.checkFloatingWindow()
+      : null;
+    if (floatMsg) {
+      errEl.textContent = "🚫 Закройте плавающее окно и разверните браузер на весь экран, чтобы начать тест!";
+      errEl.classList.remove("hidden");
+      return;
+    }
+
     const grp = (cfg.groups && cfg.groups.length > 0
       ? $("studentGroupSelect").value
       : $("studentGroup").value
     ).trim().replace(/\s+/g, " ");
     const last = $("studentLastName").value.trim().replace(/\s+/g, " ");
     const first = $("studentFirstName").value.trim().replace(/\s+/g, " ");
-    const errEl = $("startError");
-    errEl.classList.add("hidden");
 
     if (!grp) {
       errEl.textContent = "Укажите или выберите вашу группу.";
@@ -430,14 +506,49 @@
       }
     }
 
-    // Enforce shared class deadline if active: late joiners get ONLY remaining window time!
+    state.studentGroup = grp;
+    state.studentLastName = last;
+    state.studentFirstName = first;
+    state.studentFullName = `${last} ${first}`;
+
+    if (state.introSyncId) {
+      clearInterval(state.introSyncId);
+      state.introSyncId = null;
+    }
+
+    // If synchronized start time is in the future, enter Waiting Lobby until everyone starts together!
+    if (cfg.startTs && realNowMs() < cfg.startTs * 1000) {
+      $("screenStart").classList.add("hidden");
+      $("screenLobby").classList.remove("hidden");
+      $("lobbyStudentInfo").textContent = `Группа ${state.studentGroup} • ${state.studentFullName}`;
+      const updateLobby = () => {
+        const waitSec = Math.ceil((cfg.startTs * 1000 - realNowMs()) / 1000);
+        if (waitSec <= 0) {
+          clearInterval(state.lobbyTimerId);
+          state.lobbyTimerId = null;
+          $("screenLobby").classList.add("hidden");
+          launchExamNow();
+        } else {
+          $("lobbyCountdown").textContent = formatTime(waitSec);
+        }
+      };
+      updateLobby();
+      state.lobbyTimerId = setInterval(updateLobby, 250);
+      return;
+    }
+
+    launchExamNow();
+  }
+
+  function launchExamNow() {
     let startSec = cfg.totalMinutes * 60;
     state.lateJoinSec = 0;
     if (cfg.endTs) {
       const windowLeft = Math.floor((cfg.endTs * 1000 - realNowMs()) / 1000);
       if (windowLeft <= 5) {
-        errEl.textContent = "Время проведения теста уже вышло!";
-        errEl.classList.remove("hidden");
+        $("screenStart").classList.remove("hidden");
+        $("startError").textContent = "Время проведения теста уже вышло!";
+        $("startError").classList.remove("hidden");
         refreshIntroDeadline();
         return;
       }
@@ -446,15 +557,7 @@
         startSec = windowLeft;
       }
     }
-    if (state.introSyncId) {
-      clearInterval(state.introSyncId);
-      state.introSyncId = null;
-    }
 
-    state.studentGroup = grp;
-    state.studentLastName = last;
-    state.studentFirstName = first;
-    state.studentFullName = `${last} ${first}`;
     state.variant = buildStudentVariant(bank.questions, cfg.paragraphs, cfg.qCount);
     state.currentIndex = 0;
     state.answers = [];
@@ -466,8 +569,13 @@
     state.finished = false;
     state.forceFinishedByCheat = false;
     state.pausedByShield = false;
+    state.extraQuestionsAdded = 0;
+    state.tapChecksPassed = 0;
+    state.tapChecksFailed = 0;
+    state.nextTapAtIndex = 2 + cryptoRandInt(3); // first tap check around Q3..Q5
 
     $("screenStart").classList.add("hidden");
+    $("screenLobby").classList.add("hidden");
     $("screenResult").classList.add("hidden");
     $("screenExam").classList.remove("hidden");
     $("examHud").classList.remove("hidden");
@@ -558,12 +666,89 @@
     }
   }
 
+  // ==================== Penalty Extra Questions & Random Tap-Check ====================
+  function appendPenaltyQuestions(count) {
+    if (!count || count <= 0) return 0;
+    const usedIds = new Set(state.variant.map((q) => q.id));
+    const allowed = new Set(cfg.paragraphs.map(Number));
+    const unused = shuffle(bank.questions.filter((q) => allowed.has(q.p) && !usedIds.has(q.id)));
+    let added = 0;
+    for (let i = 0; i < Math.min(count, unused.length); i++) {
+      state.variant.push(prepareQuestionInstance(unused[i]));
+      added++;
+    }
+    state.extraQuestionsAdded += added;
+    return added;
+  }
+
+  function clearTapCheckTimers() {
+    if (state.tapDelayTimer) { clearTimeout(state.tapDelayTimer); state.tapDelayTimer = null; }
+    if (state.tapExpireTimer) { clearTimeout(state.tapExpireTimer); state.tapExpireTimer = null; }
+    if (state.tapCountdownTimer) { clearInterval(state.tapCountdownTimer); state.tapCountdownTimer = null; }
+    state.tapCheckActive = false;
+    const ov = $("tapCheckOverlay");
+    if (ov) ov.classList.add("hidden");
+  }
+
+  function scheduleTapCheckIfNeeded() {
+    clearTapCheckTimers();
+    if (!cfg.tapCheck || state.finished) return;
+    if (state.currentIndex !== state.nextTapAtIndex) return;
+
+    // Schedule next check 4–6 questions later
+    state.nextTapAtIndex = state.currentIndex + 4 + cryptoRandInt(3);
+    const delayMs = 3500 + cryptoRandInt(4500);
+    state.tapDelayTimer = setTimeout(() => {
+      if (state.finished || state.pausedByShield) return;
+      triggerTapCheckNow();
+    }, delayMs);
+  }
+
+  function triggerTapCheckNow() {
+    const ov = $("tapCheckOverlay");
+    const btn = $("tapCheckBtn");
+    if (!ov || !btn) return;
+    state.tapCheckActive = true;
+
+    // Place button at a random safe position inside viewport so macros/auto-clickers can't predict it
+    const leftPct = 10 + cryptoRandInt(44);
+    const topPct = 20 + cryptoRandInt(52);
+    btn.style.left = leftPct + "%";
+    btn.style.top = topPct + "%";
+
+    let secLeft = 4;
+    btn.textContent = `👆 Я ЗДЕСЬ! (${secLeft}с)`;
+    ov.classList.remove("hidden");
+
+    state.tapCountdownTimer = setInterval(() => {
+      secLeft--;
+      if (secLeft > 0) btn.textContent = `👆 Я ЗДЕСЬ! (${secLeft}с)`;
+    }, 1000);
+
+    state.tapExpireTimer = setTimeout(() => {
+      if (!state.tapCheckActive || state.finished) return;
+      clearTapCheckTimers();
+      state.tapChecksFailed++;
+      if (state.antiCheat) {
+        state.antiCheat.triggerExternalViolation("tap_check_missed", "Не нажал кнопку внимания за 4с (отвлёкся / фото экрана)");
+      }
+    }, 4200);
+  }
+
+  $("tapCheckBtn").addEventListener("click", () => {
+    if (!state.tapCheckActive) return;
+    state.tapChecksPassed++;
+    clearTapCheckTimers();
+  });
+
   // ==================== Violation Handler ====================
   function handleViolation(entry, isFatal) {
     if (state.finished) return;
+    clearTapCheckTimers();
 
     state.remainingSec = Math.max(0, state.remainingSec - cfg.penaltySec);
     state.speedMultiplier = Math.min(3.0, Number((state.speedMultiplier + cfg.speedStep).toFixed(2)));
+    const addedQ = !isFatal ? appendPenaltyQuestions(cfg.extraQPerCheat) : 0;
     updateHud();
 
     let burnNote = "";
@@ -578,7 +763,7 @@
         burned: true
       });
       state.currentIndex++;
-      burnNote = " • Вопрос аннулирован (0 б.)!";
+      burnNote = " • Вопрос аннулирован (0 б.)";
     }
 
     if (isFatal) {
@@ -586,11 +771,12 @@
       return;
     }
 
+    const extraNote = addedQ > 0 ? ` • <strong>+${addedQ} доп. вопр.</strong>` : "";
     state.pausedByShield = true;
     $("shieldTitle").textContent = `Нарушение ${entry.num} из ${cfg.maxViolations}!`;
     $("shieldReason").textContent = entry.label;
     $("shieldStats").innerHTML =
-      `Штраф: <strong>−${cfg.penaltySec} сек</strong> • Скорость таймера: <strong>×${state.speedMultiplier.toFixed(1)}</strong>${burnNote}<br>` +
+      `Штраф: <strong>−${cfg.penaltySec} сек</strong> • Таймер: <strong>×${state.speedMultiplier.toFixed(1)}</strong>${extraNote}${burnNote}<br>` +
       `При ${cfg.maxViolations} нарушениях тест автоматически завершится и уйдёт преподавателю.`;
     $("shieldOverlay").classList.remove("hidden");
 
@@ -693,6 +879,7 @@
     }
 
     updateNextButtonState();
+    scheduleTapCheckIfNeeded();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1011,12 +1198,39 @@
     renderCurrentQuestion();
   }
 
+  // ==================== 1000-Point Rating System ====================
+  function calcRating(correctCount, total, pct, violationsCount, elapsedSec, maxSec, forceCheat) {
+    const accPts = total > 0 ? Math.round((correctCount / total) * 700) : 0;
+    const honestyPts = forceCheat ? 0 : Math.max(0, 150 - violationsCount * 100);
+    // Speed bonus only when accuracy >= 50% (prevents random fast clicking from scoring speed points)
+    let pacePts = 0;
+    if (pct >= 50 && !forceCheat) {
+      const budgetSec = cfg.totalMinutes * 60;
+      const ratio = Math.max(0, Math.min(1, 1 - elapsedSec / Math.max(60, budgetSec)));
+      pacePts = Math.round(60 + ratio * 90);
+      if (maxSec >= 55) pacePts = Math.max(0, pacePts - 40);
+    }
+    let points = Math.min(1000, accPts + honestyPts + pacePts);
+    if (forceCheat) points = Math.round(points * 0.5);
+
+    let league = "📘 Базовый";
+    if (forceCheat) league = "🚫 Дисквалификация";
+    else if (points >= 900) league = "🏆 Элита";
+    else if (points >= 750) league = "🥇 Золото";
+    else if (points >= 600) league = "🥈 Серебро";
+    else if (points >= 450) league = "🥉 Бронза";
+
+    return { points, league, accPts, honestyPts, pacePts };
+  }
+
   // ==================== Finish & Telegram Delivery ====================
   function finishExam(reasonText) {
     if (state.finished) return;
     state.finished = true;
 
+    clearTapCheckTimers();
     if (state.timerId) clearInterval(state.timerId);
+    if (state.lobbyTimerId) clearInterval(state.lobbyTimerId);
     const violations = state.antiCheat ? state.antiCheat.getViolations() : [];
     if (state.antiCheat) state.antiCheat.stop();
     $("shieldOverlay").classList.add("hidden");
@@ -1033,6 +1247,8 @@
     const avgSec = times.length ? (times.reduce((s, x) => s + x, 0) / times.length).toFixed(1) : "0";
     const maxSec = times.length ? Math.max(...times).toFixed(1) : "0";
     const slowCorrectCount = state.answers.filter((a) => !a.burned && a.isCorrect && a.timeSpentSec >= 55).length;
+
+    const rating = calcRating(correctCount, total, pct, violations.length, elapsedSec, Number(maxSec), state.forceFinishedByCheat);
 
     let aiRisk = "🟢 Низкий";
     if (state.forceFinishedByCheat || violations.length >= 2) aiRisk = "🔴 Высокий";
@@ -1052,7 +1268,9 @@
         name: state.studentFullName,
         grp: state.studentGroup,
         errors: `${errorCount}/${total}`,
-        time: new Date().toLocaleString("ru-RU")
+        time: new Date().toLocaleString("ru-RU"),
+        ts: Date.now(),
+        end: cfg.endTs || 0
       }));
     }
 
@@ -1067,6 +1285,9 @@
     $("resErrors").textContent = String(errorCount);
     $("resScore").textContent = `${correctCount} / ${total} (${pct}%)`;
     $("resGrade").textContent = `${grade} / 10`;
+    $("resRatingLeague").textContent = rating.league;
+    $("resRatingPoints").textContent = `${rating.points} / 1000`;
+    $("resRatingBreakdown").textContent = `Точность ${rating.accPts} • Честность ${rating.honestyPts} • Темп ${rating.pacePts}`;
 
     let honestyStatus = "🟢 Чисто";
     if (state.forceFinishedByCheat) honestyStatus = "🔴 Прерван за нарушения";
@@ -1106,16 +1327,18 @@
       ? "🟢 Нарушений нет"
       : violations.map((v) => `• [${v.time}] В${v.qNum}: ${escapeHtml(v.label)}`).join("\n");
     const weakText = weakParas.length ? weakParas.join(", ") : "без ошибок";
-    const dataLine = `DATA|${state.studentGroup}|${state.studentLastName}|${state.studentFirstName}|${errorCount}|${correctCount}|${total}|${grade}|${violations.length}|${formatTime(elapsedSec)}`;
+    const dataLine = `DATA|${state.studentGroup}|${state.studentLastName}|${state.studentFirstName}|${errorCount}|${correctCount}|${total}|${grade}|${violations.length}|${formatTime(elapsedSec)}|${rating.points}|${rating.league}`;
 
     const tgMsg = [
       `${grpTag}`,
       `👤 <b>${escapeHtml(state.studentLastName)} ${escapeHtml(state.studentFirstName)}</b>`,
       `🏫 <b>Группа:</b> ${escapeHtml(state.studentGroup)}`,
-      `❌ <b>Ошибок:</b> <b>${errorCount}</b> из ${total}`,
+      `❌ <b>Ошибок:</b> <b>${errorCount}</b> из ${total}` + (state.extraQuestionsAdded ? ` (включая +${state.extraQuestionsAdded} штрафных вопр.)` : ""),
       `✅ <b>Верно:</b> ${correctCount}/${total} (${pct}%) • <b>Отметка: ${grade}</b>`,
+      `🏆 <b>Рейтинг:</b> <b>${rating.points}/1000</b> (${rating.league})`,
       `⏱ <b>Время:</b> ${formatTime(elapsedSec)} (ср. ${avgSec} с, макс. ${maxSec} с) • Таймер: ×${state.speedMultiplier.toFixed(1)}` + (state.lateJoinSec >= 60 ? ` • Опоздание входа: +${Math.round(state.lateJoinSec / 60)} мин` : ""),
       `🛡️ <b>Анти-чит (${violations.length}/${cfg.maxViolations}):</b> ${state.forceFinishedByCheat ? "🔴 ПРЕРВАН" : violations.length ? "🟡 НАРУШЕНИЯ" : "🟢 ЧИСТО"} • Риск ИИ: ${aiRisk}`,
+      (cfg.tapCheck && (state.tapChecksPassed || state.tapChecksFailed)) ? `🎯 Проверки внимания: пройдено ${state.tapChecksPassed}, провалено ${state.tapChecksFailed}` : "",
       state.clockSpoofed ? `🚨 <b>ВНИМАНИЕ: на телефоне скручены часы (синхронизировано по серверу)!</b>` : "",
       state.timerTampered ? `🚨 <b>ВНИМАНИЕ: обнаружена попытка заморозить таймер через консоль!</b>` : "",
       burnedCount ? `🔥 Сожжено вопросов при сворачивании: ${burnedCount}` : "",
@@ -1136,7 +1359,24 @@
     }
   }
 
+  // Anti-flood: one result per finished exam, retries only after a failure and with a cooldown
+  let tgSentOk = false;
+  let tgSending = false;
+  let tgLastTryAt = 0;
+
   async function sendToTelegram(htmlText) {
+    if (tgSentOk || tgSending) return;
+    if (Date.now() - tgLastTryAt < 4000) return;
+    tgSending = true;
+    tgLastTryAt = Date.now();
+    try {
+      await sendToTelegramInner(htmlText);
+    } finally {
+      tgSending = false;
+    }
+  }
+
+  async function sendToTelegramInner(htmlText) {
     const box = $("tgStatusBox");
     box.className = "alert alert-info";
     box.textContent = "⏳ Отправляем результат преподавателю в Telegram...";
@@ -1167,6 +1407,7 @@
       }
 
       if (ok) {
+        tgSentOk = true;
         box.className = "alert alert-success";
         box.innerHTML = "✅ <strong>Результат отправлен преподавателю!</strong> Можете закрывать страницу.";
       } else {

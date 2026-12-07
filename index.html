@@ -19,6 +19,11 @@
     </div>
   </div>
 
+  <!-- Random Attention Tap-Check Overlay (anti-photo / anti-2nd-phone) -->
+  <div id="tapCheckOverlay" class="tap-check-overlay hidden" aria-live="assertive">
+    <button type="button" id="tapCheckBtn" class="tap-check-btn">👆 Я ЗДЕСЬ! (4с)</button>
+  </div>
+
   <div class="app-shell">
     <!-- Sticky Header -->
     <header class="topbar">
@@ -55,21 +60,23 @@
       </div>
 
       <div id="lockBanner" class="alert alert-danger hidden"></div>
+      <div id="floatWarnBanner" class="alert alert-danger hidden">
+        🚫 <strong>Обнаружено плавающее окно / разделение экрана!</strong> Разверните браузер на весь экран, чтобы начать тест.
+      </div>
 
       <h1 id="testTitleHeading">Тест по физике (§ 1–§ 15)</h1>
       <p class="muted" id="testSubtitle" style="margin-top:0;">
-        Введите группу, фамилию и имя. После старта сразу запустится таймер.
+        Введите группу, фамилию и имя.
       </p>
 
       <div class="pill-row" id="examInfoPills"></div>
 
       <div class="rules-box">
-        <h3>⚠️ Внимание — включён контроль прохождения</h3>
+        <h3>⚠️ Правила</h3>
         <ul>
-          <li><strong>Не сворачивайте браузер</strong> и не переключайтесь в другие приложения/вкладки.</li>
-          <li><strong>Скриншоты, копирование и разделение экрана запрещены.</strong></li>
-          <li>За нарушение экран темнеет, списывается штраф времени, <strong>таймер ускоряется (×1.5 → ×2.0)</strong>, а текущий вопрос аннулируется (0 баллов).</li>
-          <li>Вернуться к предыдущему вопросу нельзя. У каждого свой случайный вариант.</li>
+          <li>Не сворачивайте браузер и <strong>не открывайте плавающие окна</strong>.</li>
+          <li>За нарушение: штраф времени, ускорение таймера и <strong>дополнительные вопросы</strong>.</li>
+          <li>Во время теста может появиться кнопка <strong>«👆 Я ЗДЕСЬ!»</strong> — нажмите её за 4 секунды.</li>
         </ul>
       </div>
 
@@ -105,6 +112,17 @@
           Начать тест
         </button>
       </form>
+    </section>
+
+    <!-- Screen 1.5: Synchronized Waiting Lobby (before teacher's shared start time) -->
+    <section id="screenLobby" class="card hidden" style="text-align:center;">
+      <div style="font-size:42px;margin-bottom:6px;">⏳</div>
+      <h1 style="font-size:21px;margin-bottom:6px;">Ожидание общего старта</h1>
+      <p id="lobbyStudentInfo" class="muted" style="margin:0;"></p>
+      <div id="lobbyCountdown" class="lobby-clock">01:30</div>
+      <div class="alert alert-info" style="margin:0;">
+        Не сворачивайте браузер! Тест откроется <strong>автоматически и одновременно</strong> у всей группы, когда таймер дойдёт до <code>00:00</code>.
+      </div>
     </section>
 
     <!-- Screen 2: Active Exam -->
@@ -162,6 +180,17 @@
         <div class="metric-box">
           <div id="resGrade" class="metric-val grade">—</div>
           <div class="metric-label">Отметка (10-б.)</div>
+        </div>
+      </div>
+
+      <div id="ratingBanner" class="rating-banner">
+        <div>
+          <div style="font-size:12px;color:#94a3b8;font-weight:700;text-transform:uppercase;">Рейтинг ученика</div>
+          <div id="resRatingLeague" style="font-size:18px;font-weight:800;color:#fde68a;">🥇 Золото</div>
+        </div>
+        <div style="text-align:right;">
+          <div id="resRatingPoints" style="font-size:26px;font-weight:900;color:#38bdf8;">850 / 1000</div>
+          <div id="resRatingBreakdown" style="font-size:12px;color:#94a3b8;"></div>
         </div>
       </div>
 

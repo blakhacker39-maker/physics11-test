@@ -1,6 +1,30 @@
-// Multi-layer Anti-Cheat Engine (Anti-AI, Anti-Google, Anti-Screenshot, Timer Acceleration)
+// Multi-layer Anti-Cheat Engine — Hardened against Android Floating Windows, Split-Screen, Screenshots, Blur & DevTools
 (function (global) {
   "use strict";
+
+  function isFloatingOrSplitWindow() {
+    const sw = window.screen ? window.screen.width : 0;
+    const sh = window.screen ? window.screen.height : 0;
+    const iw = window.innerWidth;
+    const ih = window.innerHeight;
+    const isTouch = (navigator.maxTouchPoints || 0) > 0;
+    const activeTag = document.activeElement ? document.activeElement.tagName : "";
+    const isTyping = activeTag === "INPUT" || activeTag === "TEXTAREA";
+
+    // Only apply screen-ratio check on phones/tablets (min screen side <= 900px), not touchscreen Windows laptops!
+    if (isTouch && sw > 0 && sh > 0 && Math.min(sw, sh) <= 900) {
+      const expectedW = iw > ih ? Math.max(sw, sh) : Math.min(sw, sh);
+      const expectedH = iw > ih ? Math.min(sw, sh) : Math.max(sw, sh);
+      // Android Floating Window / Pop-up View shrinks width (<86% of screen) OR shrinks height (<58% when not typing)
+      if (expectedW >= 300 && iw < expectedW * 0.86) {
+        return "Плавающее окно / сжатие ширины экрана на телефоне";
+      }
+      if (!isTyping && expectedH >= 500 && ih < expectedH * 0.58) {
+        return "Плавающее окно / разделение экрана по высоте";
+      }
+    }
+    return null;
+  }
 
   class AntiCheatEngine {
     constructor(opts) {
@@ -12,14 +36,15 @@
 
       this.violations = [];
       this.lastStrikeAt = 0;
-      this.cooldownMs = 1400; // prevents blur + visibilitychange double-counting the same switch
+      this.cooldownMs = 1500;
       this.initialWidth = window.innerWidth;
       this.initialHeight = window.innerHeight;
+      this.initialChromeW = 0;
+      this.initialChromeH = 0;
       this.fullscreenRequested = false;
       this.ignoreNextFullscreenExit = false;
-      this._devtoolsTimer = null;
+      this._watchTimer = null;
 
-      // Bound handlers
       this._onVisibility = this._handleVisibility.bind(this);
       this._onBlur = this._handleBlur.bind(this);
       this._onKeyDown = this._handleKeyDown.bind(this);
@@ -67,26 +92,46 @@
       document.addEventListener("touchstart", this._onTouchStart, { capture: true, passive: false });
       window.addEventListener("beforeunload", this._onBeforeUnload);
 
-      // Periodic desktop DevTools open check (triggers only on sudden jump after exam start — zero false positives!)
-      this._devtoolsTimer = setInterval(() => {
+      // Continuous 700ms watchdog: catches Android Floating Window, background ChatGPT tap (!hasFocus), and desktop DevTools jump!
+      this._watchTimer = setInterval(() => {
         if (!this.active) return;
-        if (window.screen && window.screen.width >= 900) {
+        // Don't stack rapid repeat strikes while blackout shield warning is already displayed
+        const shieldEl = document.getElementById("shieldOverlay");
+        if (shieldEl && !shieldEl.classList.contains("hidden")) return;
+
+        // 1. Floating window / Pop-up view check (even if browser never minimized!)
+        const floatReason = isFloatingOrSplitWindow();
+        if (floatReason) {
+          this._flashBlackout();
+          this._recordStrike("floating_window", floatReason, "high");
+          return;
+        }
+
+        // 2. Active focus watchdog (catches tapping ChatGPT/Google behind a floating window!)
+        if (document.hidden || !document.hasFocus()) {
+          this._flashBlackout();
+          this._recordStrike("focus_lost", "Окно теста потеряло фокус (плавающее окно / другое приложение)", "high");
+          return;
+        }
+
+        // 3. Desktop docked DevTools sudden jump (delta from baseline — zero false positives on sidebars)
+        if (window.screen && window.screen.width >= 900 && (navigator.maxTouchPoints || 0) === 0) {
           const curW = Math.max(0, (window.outerWidth || window.innerWidth) - window.innerWidth);
           const curH = Math.max(0, (window.outerHeight || window.innerHeight) - window.innerHeight);
           if ((curW - this.initialChromeW) > 190 || (curH - this.initialChromeH) > 210) {
             this._recordStrike("devtools_open", "Открыта панель разработчика (DevTools)", "high");
           }
         }
-      }, 1500);
+      }, 700);
 
       this.tryEnterFullscreen();
     }
 
     stop() {
       this.active = false;
-      if (this._devtoolsTimer) {
-        clearInterval(this._devtoolsTimer);
-        this._devtoolsTimer = null;
+      if (this._watchTimer) {
+        clearInterval(this._watchTimer);
+        this._watchTimer = null;
       }
       document.body.classList.remove("exam-active");
       document.removeEventListener("visibilitychange", this._onVisibility, true);
@@ -112,7 +157,6 @@
 
     tryEnterFullscreen() {
       const el = document.documentElement;
-      // Only request fullscreen on devices that support it (desktop & Android Chrome; iOS Safari lacks API)
       if (el && el.requestFullscreen && !document.fullscreenElement && window.innerWidth >= 768) {
         el.requestFullscreen().then(() => {
           this.fullscreenRequested = true;
@@ -120,6 +164,18 @@
           this.fullscreenRequested = false;
         });
       }
+    }
+
+    _flashBlackout() {
+      const shield = document.getElementById("shieldOverlay");
+      if (shield) shield.classList.remove("hidden");
+    }
+
+    // External strike hook (used by Attention Tap Check when student fails to tap in time)
+    triggerExternalViolation(code, label) {
+      if (!this.active) return;
+      this.lastStrikeAt = 0; // allow immediate recording
+      this._recordStrike(code, label, "high");
     }
 
     _recordStrike(code, label, severity) {
@@ -151,19 +207,20 @@
     _handleVisibility() {
       if (!this.active) return;
       if (document.hidden) {
-        this._recordStrike("tab_switch", "Свернул браузер / переключился на другую вкладку или приложение", "high");
+        this._flashBlackout();
+        this._recordStrike("tab_switch", "Свернул браузер / переключился на другое приложение", "high");
       }
     }
 
     _handleBlur() {
       if (!this.active) return;
-      // Small delay so internal clicks don't misfire
       setTimeout(() => {
         if (!this.active) return;
         if (!document.hasFocus()) {
-          this._recordStrike("window_blur", "Потеря фокуса окна (переход в другое окно / поиск / нейросеть)", "high");
+          this._flashBlackout();
+          this._recordStrike("window_blur", "Потеря фокуса (переход в другое окно / плавающее окно / нейросеть)", "high");
         }
-      }, 120);
+      }, 100);
     }
 
     _handleFullscreenChange() {
@@ -179,40 +236,41 @@
 
     _handleTouchStart(e) {
       if (!this.active) return;
-      // Android 3-finger screenshot gesture (Xiaomi, Huawei, Realme, Oppo, OnePlus, Samsung)
       if (e.touches && e.touches.length >= 3) {
         e.preventDefault();
-        // Instantly flash blackout shield BEFORE OS completes the screenshot capture!
-        const shield = document.getElementById("shieldOverlay");
-        if (shield) shield.classList.remove("hidden");
-        this._recordStrike("mobile_screenshot_gesture", "Жест 3 пальцами на экране телефона (попытка скриншота)", "high");
+        this._flashBlackout();
+        this._recordStrike("mobile_screenshot_gesture", "Жест 3 пальцами (попытка скриншота)", "high");
       }
     }
 
     _handleResize() {
       if (!this.active) return;
+      const floatReason = isFloatingOrSplitWindow();
+      if (floatReason) {
+        this._flashBlackout();
+        this._recordStrike("floating_window", floatReason, "high");
+        return;
+      }
       const w = window.innerWidth;
       const h = window.innerHeight;
-      // Ignore simple portrait <-> landscape phone rotation
       const rotated = Math.abs(w - this.initialHeight) < 90 && Math.abs(h - this.initialWidth) < 90;
       if (rotated) {
         this.initialWidth = w;
         this.initialHeight = h;
         return;
       }
-      // Update baseline if screen grows (e.g. mobile address bar hides)
       if (h > this.initialHeight) this.initialHeight = h;
       if (w > this.initialWidth) this.initialWidth = w;
 
-      // Desktop/tablet horizontal shrink (split-screen or side-docked DevTools)
-      if (this.initialWidth >= 500 && w < this.initialWidth * 0.76) {
-        this._recordStrike("split_screen", "Сжатие окна / разделение экрана или панель разработчика", "high");
+      if (this.initialWidth >= 500 && w < this.initialWidth * 0.78) {
+        this._flashBlackout();
+        this._recordStrike("split_screen", "Сжатие окна / плавающее окно или разделение экрана", "high");
         return;
       }
-      // Mobile vertical split-screen / floating AI window (ignore if numeric input is focused for virtual keyboard)
       const activeTag = document.activeElement ? document.activeElement.tagName : "";
       if (activeTag !== "INPUT" && activeTag !== "TEXTAREA" && this.initialHeight >= 520 && h < this.initialHeight * 0.70) {
-        this._recordStrike("mobile_split_screen", "Разделение экрана / плавающее окно на телефоне", "high");
+        this._flashBlackout();
+        this._recordStrike("mobile_split_screen", "Плавающее окно / разделение экрана на телефоне", "high");
       }
     }
 
@@ -227,44 +285,41 @@
       const k = (e.key || "").toLowerCase();
       const ctrl = e.ctrlKey || e.metaKey;
 
-      // PrintScreen / Snipping / macOS screenshots
       if (k === "printscreen" || (e.metaKey && e.shiftKey && ["s", "3", "4", "5"].includes(k)) || (e.ctrlKey && e.shiftKey && k === "s")) {
         e.preventDefault();
+        this._flashBlackout();
         this._poisonClipboard();
         this._recordStrike("screenshot", "Попытка сделать скриншот экрана", "high");
         return;
       }
-
-      // DevTools & View Source & Print
       if (
         k === "f12" ||
         (ctrl && e.shiftKey && ["i", "j", "c", "k"].includes(k)) ||
         (ctrl && ["u", "p", "s", "f", "g"].includes(k))
       ) {
         e.preventDefault();
-        this._recordStrike("devtools_hotkey", "Попытка открыть консоль разработчика / печать / поиск", "high");
+        this._recordStrike("devtools_hotkey", "Попытка открыть консоль / печать / поиск", "high");
         return;
       }
-
-      // Copy/Cut/Paste/SelectAll
       if (ctrl && ["c", "v", "x", "a"].includes(k)) {
         e.preventDefault();
-        this._recordStrike("copy_hotkey", "Попытка скопировать или вставить текст горячей клавишей", "medium");
+        this._recordStrike("copy_hotkey", "Попытка копирования горячей клавишей", "medium");
       }
     }
 
     _handleKeyUp(e) {
       if (!this.active) return;
       if ((e.key || "").toLowerCase() === "printscreen") {
+        this._flashBlackout();
         this._poisonClipboard();
-        this._recordStrike("screenshot", "Нажата клавиша PrintScreen (попытка скриншота)", "high");
+        this._recordStrike("screenshot", "Нажата клавиша PrintScreen", "high");
       }
     }
 
     _poisonClipboard() {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText("Скриншоты теста запрещены. Нарушение зафиксировано и отправлено учителю.").catch(() => {});
+          navigator.clipboard.writeText("Скриншоты теста запрещены. Нарушение зафиксировано.").catch(() => {});
         }
       } catch (_) {}
     }
@@ -274,6 +329,7 @@
     }
   }
 
+  AntiCheatEngine.checkFloatingWindow = isFloatingOrSplitWindow;
   Object.freeze(AntiCheatEngine.prototype);
   global.AntiCheatEngine = Object.freeze(AntiCheatEngine);
 })(window);

@@ -538,6 +538,59 @@ input:focus, select:focus, textarea:focus {
   color: #fecaca;
 }
 
+/* Attention Tap-Check Overlay (anti-photo / anti-second-phone) */
+.tap-check-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(5, 9, 22, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.tap-check-overlay.hidden {
+  display: none !important;
+}
+
+.tap-check-btn {
+  position: absolute;
+  padding: 16px 22px;
+  border-radius: 16px;
+  border: 2px solid #fde047;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 0 36px rgba(245, 158, 11, 0.65);
+  animation: pulseWarn 0.8s infinite;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+/* Lobby Countdown */
+.lobby-clock {
+  font-size: 46px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--cyan);
+  margin: 14px 0;
+  letter-spacing: 0.04em;
+}
+
+.rating-banner {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(34, 211, 238, 0.14));
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .option-btn, .match-item, .order-row {
   touch-action: manipulation;
   -webkit-touch-callout: none;

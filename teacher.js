@@ -353,7 +353,8 @@
   const bank = window.PhysicsBank.getAll();
 
   let currentSessionId = "s" + Date.now().toString(36);
-  let classEndTs = 0; // Unix timestamp (seconds) when shared class window ends
+  let classStartTs = 0; // Unix seconds when waiting lobby opens the test
+  let classEndTs = 0;   // Unix seconds when shared class window ends
   let syncTickId = null;
 
   function formatCountdown(sec) {
@@ -374,25 +375,34 @@
       return;
     }
 
-    const leftSec = classEndTs - Math.floor(Date.now() / 1000);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const waitSec = classStartTs ? classStartTs - nowSec : 0;
+    const leftSec = classEndTs - nowSec;
+    const startClock = classStartTs ? new Date(classStartTs * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
     const endClock = new Date(classEndTs * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
     if (statusBox) {
       statusBox.classList.remove("hidden");
-      if (leftSec > 0) {
+      if (waitSec > 0) {
+        statusBox.className = "alert alert-warn";
+        statusBox.innerHTML = `⏳ <strong>Зал ожидания (сбор класса):</strong> все сканируют QR сейчас, тест откроется ОДНОВРЕМЕННО в <strong>${startClock}</strong> (через <strong>${formatCountdown(waitSec)}</strong>) и продлится до ${endClock}.`;
+      } else if (leftSec > 0) {
         statusBox.className = "alert alert-info";
-        statusBox.innerHTML = `⏱ <strong>Единый старт урока активен до ${endClock}</strong> — осталось <strong>${formatCountdown(leftSec)}</strong>. Кто зайдёт позже, получит меньше времени; по истечении тест закроется у всех сразу.`;
+        statusBox.innerHTML = `⏱ <strong>Тест идёт до ${endClock}</strong> — осталось <strong>${formatCountdown(leftSec)}</strong>. Кто зайдёт позже, получит меньше времени.`;
       } else {
         statusBox.className = "alert alert-danger";
-        statusBox.innerHTML = `⌛ <strong>Окно урока завершилось в ${endClock}.</strong> Старый QR-код больше не пускает учеников. Для новой группы нажмите <strong>«🚀 ЗАПУСТИТЬ УРОК СЕЙЧАС»</strong>.`;
+        statusBox.innerHTML = `⌛ <strong>Окно урока завершилось в ${endClock}.</strong> Старый QR-код закрыт. Нажмите <strong>«🚀 ЗАПУСТИТЬ УРОК СЕЙЧАС»</strong> для новой группы.`;
       }
     }
 
     if (modalCd) {
       modalCd.classList.remove("hidden");
-      if (leftSec > 0) {
+      if (waitSec > 0) {
+        modalCd.style.color = "#d97706";
+        modalCd.textContent = `⏳ Сбор класса — общий старт через ${formatCountdown(waitSec)} (в ${startClock})`;
+      } else if (leftSec > 0) {
         modalCd.style.color = leftSec <= 120 ? "#dc2626" : "#0f172a";
-        modalCd.textContent = `⏱ До конца теста: ${formatCountdown(leftSec)} (до ${endClock})`;
+        modalCd.textContent = `⏱ Тест идёт! До конца: ${formatCountdown(leftSec)} (до ${endClock})`;
       } else {
         modalCd.style.color = "#dc2626";
         modalCd.textContent = `⌛ Время вышло! Тест закрыт.`;
@@ -598,9 +608,12 @@
     const defaultTitle = "Контрольный тест по физике (§ 1–§ 15)";
     const titleVal = $("cfgTitle").value.trim();
     const totalMin = Number($("cfgMinutes").value);
+    const delayMin = Number($("cfgDelayMin").value) || 0;
     const syncOn = $("cfgSyncWindow") && $("cfgSyncWindow").checked;
     if (syncOn && !classEndTs) {
-      classEndTs = Math.floor(Date.now() / 1000) + totalMin * 60;
+      const nowSec = Math.floor(Date.now() / 1000);
+      classStartTs = delayMin > 0 ? nowSec + delayMin * 60 : 0;
+      classEndTs = (classStartTs || nowSec) + totalMin * 60;
     }
 
     const cfgObj = {
@@ -613,8 +626,11 @@
       a: $("cfgSingleAttempt").checked ? 1 : 0,
       q: Number($("cfgPerQSec").value) || 0,
       pk: $("cfgPeekMode").checked ? 1 : 0,
-      i: currentSessionId
+      tc: $("cfgTapCheck").checked ? 1 : 0,
+      eq: Number($("cfgExtraQ").value) || 0,
+      i: syncOn && classEndTs ? ("L" + classEndTs.toString(36)) : currentSessionId
     };
+    if (syncOn && classStartTs) cfgObj.st = classStartTs;
     if (syncOn && classEndTs) cfgObj.e = classEndTs;
     if (titleVal && titleVal !== defaultTitle) cfgObj.t = titleVal;
     if (paragraphs.length < 15) cfgObj.r = paragraphs;
@@ -684,18 +700,31 @@
 
   $("startClassNowBtn").addEventListener("click", () => {
     const totalMin = Number($("cfgMinutes").value) || 20;
+    const delayMin = Number($("cfgDelayMin").value) || 0;
+    const nowSec = Math.floor(Date.now() / 1000);
     currentSessionId = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
     $("cfgSyncWindow").checked = true;
-    classEndTs = Math.floor(Date.now() / 1000) + totalMin * 60;
+    classStartTs = delayMin > 0 ? nowSec + delayMin * 60 : 0;
+    classEndTs = (classStartTs || nowSec) + totalMin * 60;
     generateStudentLink(true);
     openFullscreenQrModal();
+  });
+
+  $("randCodeBtn").addEventListener("click", () => {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    $("cfgAccessCode").value = String(1000 + (arr[0] % 9000));
+    generateStudentLink(true);
   });
 
   $("generateBtn").addEventListener("click", () => {
     if ($("cfgSyncWindow").checked) {
       const totalMin = Number($("cfgMinutes").value) || 20;
-      if (!classEndTs || classEndTs <= Math.floor(Date.now() / 1000)) {
-        classEndTs = Math.floor(Date.now() / 1000) + totalMin * 60;
+      const delayMin = Number($("cfgDelayMin").value) || 0;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (!classEndTs || classEndTs <= nowSec) {
+        classStartTs = delayMin > 0 ? nowSec + delayMin * 60 : 0;
+        classEndTs = (classStartTs || nowSec) + totalMin * 60;
       }
     }
     generateStudentLink(false);
@@ -703,21 +732,29 @@
   $("newSessionBtn").addEventListener("click", () => {
     currentSessionId = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     if ($("cfgSyncWindow").checked) {
-      classEndTs = Math.floor(Date.now() / 1000) + (Number($("cfgMinutes").value) || 20) * 60;
+      const totalMin = Number($("cfgMinutes").value) || 20;
+      const delayMin = Number($("cfgDelayMin").value) || 0;
+      const nowSec = Math.floor(Date.now() / 1000);
+      classStartTs = delayMin > 0 ? nowSec + delayMin * 60 : 0;
+      classEndTs = (classStartTs || nowSec) + totalMin * 60;
     }
     generateStudentLink(true);
   });
 
   // Auto-update QR live whenever any setting or Telegram field changes
-  ["tgToken", "tgChatId", "workerUrl", "cfgTitle", "cfgQCount", "cfgMinutes", "cfgPerQSec", "cfgMaxViol",
-   "cfgPenalty", "cfgSpeedStep", "cfgAccessCode", "cfgGroups", "cfgSyncWindow", "cfgPeekMode", "cfgBurnOnCheat", "cfgSingleAttempt"]
+  ["tgToken", "tgChatId", "workerUrl", "cfgTitle", "cfgQCount", "cfgMinutes", "cfgDelayMin", "cfgPerQSec", "cfgExtraQ",
+   "cfgMaxViol", "cfgPenalty", "cfgSpeedStep", "cfgAccessCode", "cfgGroups", "cfgSyncWindow", "cfgTapCheck", "cfgPeekMode", "cfgBurnOnCheat", "cfgSingleAttempt"]
     .forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.addEventListener("input", () => generateStudentLink(true));
       el.addEventListener("change", () => {
-        if (id === "cfgMinutes" && $("cfgSyncWindow").checked) {
-          classEndTs = Math.floor(Date.now() / 1000) + (Number($("cfgMinutes").value) || 20) * 60;
+        if ((id === "cfgMinutes" || id === "cfgDelayMin") && $("cfgSyncWindow").checked) {
+          const totalMin = Number($("cfgMinutes").value) || 20;
+          const delayMin = Number($("cfgDelayMin").value) || 0;
+          const nowSec = Math.floor(Date.now() / 1000);
+          classStartTs = delayMin > 0 ? nowSec + delayMin * 60 : 0;
+          classEndTs = (classStartTs || nowSec) + totalMin * 60;
         }
         generateStudentLink(true);
       });
@@ -765,20 +802,29 @@
 
   function parseJournalText() {
     const raw = $("journalRawInput").value || "";
-    const regex = /DATA\|([^|\r\n]+)\|([^|\r\n]+)\|([^|\r\n]+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|([^\r\n\s]+)/g;
+    const regex = /DATA\|([^|\r\n]+)\|([^|\r\n]+)\|([^|\r\n]+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|([^|\r\n\s]+)(?:\|(\d+)\|([^\r\n]+))?/g;
     const rows = [];
     let m;
     while ((m = regex.exec(raw)) !== null) {
+      const errors = Number(m[4]);
+      const correct = Number(m[5]);
+      const total = Number(m[6]);
+      const grade = Number(m[7]);
+      const cheats = Number(m[8]);
+      const rating = m[10] !== undefined ? Number(m[10]) : Math.max(0, Math.round((correct / Math.max(1, total)) * 850) - cheats * 100);
+      const league = m[11] ? m[11].trim() : (rating >= 900 ? "🏆 Элита" : rating >= 750 ? "🥇 Золото" : rating >= 600 ? "🥈 Серебро" : rating >= 450 ? "🥉 Бронза" : "📘 Базовый");
       rows.push({
         group: m[1].trim(),
         lastName: m[2].trim(),
         firstName: m[3].trim(),
-        errors: Number(m[4]),
-        correct: Number(m[5]),
-        total: Number(m[6]),
-        grade: Number(m[7]),
-        cheats: Number(m[8]),
-        time: m[9].trim()
+        errors,
+        correct,
+        total,
+        grade,
+        cheats,
+        time: m[9].trim(),
+        rating,
+        league
       });
     }
     parsedRows = rows;
@@ -814,9 +860,10 @@
     let list = grp ? parsedRows.filter((r) => r.group === grp) : parsedRows.slice();
 
     list.sort((a, b) => {
-      if (sortBy === "errors_asc") return a.errors - b.errors || a.lastName.localeCompare(b.lastName, "ru");
-      if (sortBy === "errors_desc") return b.errors - a.errors || a.lastName.localeCompare(b.lastName, "ru");
-      if (sortBy === "grade_desc") return b.grade - a.grade || a.errors - b.errors;
+      if (sortBy === "rating_desc") return b.rating - a.rating || a.errors - b.errors;
+      if (sortBy === "errors_asc") return a.errors - b.errors || b.rating - a.rating;
+      if (sortBy === "errors_desc") return b.errors - a.errors || a.rating - b.rating;
+      if (sortBy === "grade_desc") return b.grade - a.grade || b.rating - a.rating;
       if (sortBy === "cheats_desc") return b.cheats - a.cheats || b.errors - a.errors;
       return a.group.localeCompare(b.group, "ru") || a.lastName.localeCompare(b.lastName, "ru");
     });
@@ -826,26 +873,30 @@
   function renderJournalTable() {
     const list = getFilteredSortedRows();
     const tbody = $("journalTbody");
-    tbody.innerHTML = list.map((r) => `
+    tbody.innerHTML = list.map((r, idx) => {
+      const medal = idx === 0 ? "🥇 1" : idx === 1 ? "🥈 2" : idx === 2 ? "🥉 3" : String(idx + 1);
+      return `
       <tr>
+        <td><strong>${medal}</strong></td>
         <td><strong>${escapeHtml(r.group)}</strong></td>
         <td>${escapeHtml(r.lastName)}</td>
         <td>${escapeHtml(r.firstName)}</td>
-        <td style="color:${r.errors > 0 ? "#fca5a5" : "#6ee7b7"};font-weight:700;">${r.errors}</td>
-        <td>${r.correct}/${r.total}</td>
+        <td><strong style="color:#38bdf8;">${r.rating}</strong> <span style="font-size:12px;color:#94a3b8;">${escapeHtml(r.league)}</span></td>
+        <td style="color:${r.errors > 0 ? "#fca5a5" : "#6ee7b7"};font-weight:700;">${r.errors}/${r.total}</td>
         <td><strong>${r.grade}</strong></td>
         <td style="color:${r.cheats > 0 ? "#fde68a" : "#6ee7b7"};">${r.cheats > 0 ? "⚠️ " + r.cheats : "0"}</td>
         <td>${escapeHtml(r.time)}</td>
       </tr>
-    `).join("");
+    `;
+    }).join("");
   }
 
   function exportCsv() {
     const list = getFilteredSortedRows();
     if (!list.length) return;
-    const header = ["Группа", "Фамилия", "Имя", "Ошибок", "Верно", "Всего", "Отметка", "Нарушения", "Время"];
+    const header = ["Место", "Группа", "Фамилия", "Имя", "Рейтинг", "Лига", "Ошибок", "Верно", "Всего", "Отметка", "Нарушения", "Время"];
     const lines = [header.join(";")].concat(
-      list.map((r) => [r.group, r.lastName, r.firstName, r.errors, r.correct, r.total, r.grade, r.cheats, r.time].join(";"))
+      list.map((r, i) => [i + 1, r.group, r.lastName, r.firstName, r.rating, r.league, r.errors, r.correct, r.total, r.grade, r.cheats, r.time].join(";"))
     );
     const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

@@ -185,8 +185,31 @@
         </div>
 
         <div class="form-group">
-          <label for="cfgAccessCode">Кодовое слово для входа (необязательно)</label>
-          <input type="text" id="cfgAccessCode" placeholder="Например: ФИЗИКА11 (чтобы не зашли заранее)">
+          <label for="cfgDelayMin">Зал ожидания до общего старта (сбор класса)</label>
+          <select id="cfgDelayMin">
+            <option value="0">Сразу (0 мин)</option>
+            <option value="1">Старт через 1 минуту</option>
+            <option value="2" selected>Старт через 2 минуты (все успеют отсканировать)</option>
+            <option value="3">Старт через 3 минуты</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgExtraQ">Штрафные доп. вопросы за каждое нарушение</label>
+          <select id="cfgExtraQ">
+            <option value="0">Без доп. вопросов</option>
+            <option value="2" selected>+2 вопроса из банка 90 (рекомендуется)</option>
+            <option value="3">+3 вопроса</option>
+            <option value="5">+5 вопросов (жёстко)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgAccessCode">Кодовое слово старта (называете вслух, когда все готовы)</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="cfgAccessCode" placeholder="Например: 4829">
+            <button type="button" id="randCodeBtn" class="btn btn-secondary btn-sm" title="Сгенерировать случайный код" style="white-space:nowrap;">🎲 Код</button>
+          </div>
         </div>
 
         <div class="form-group full">
@@ -201,12 +224,16 @@
           <span>⏱ Общее окно для всех (кто зашёл позже — тому меньше времени!)</span>
         </label>
         <label class="check-item" style="flex:1;min-width:240px;">
-          <input type="checkbox" id="cfgPeekMode" checked>
-          <span>📸 Анти-фото шторка (вопрос виден только пока палец зажат на экране)</span>
+          <input type="checkbox" id="cfgTapCheck" checked>
+          <span>🎯 Всплывающая кнопка «Я здесь!» за 4с (против фото и 2-го телефона)</span>
+        </label>
+        <label class="check-item" style="flex:1;min-width:240px;">
+          <input type="checkbox" id="cfgPeekMode">
+          <span>📸 Анти-фото шторка (вопрос виден только при удержании пальца)</span>
         </label>
         <label class="check-item" style="flex:1;min-width:240px;">
           <input type="checkbox" id="cfgBurnOnCheat" checked>
-          <span>🔥 Сжигать вопрос (0 б.) при сворачивании/скриншоте</span>
+          <span>🔥 Сжигать вопрос (0 б.) при сворачивании/плавающем окне</span>
         </label>
         <label class="check-item" style="flex:1;min-width:240px;">
           <input type="checkbox" id="cfgSingleAttempt" checked>
@@ -270,12 +297,12 @@
       </div>
     </div>
 
-    <!-- Step 4: Group Sorting & Excel Export -->
+    <!-- Step 4: Group Rating Leaderboard & Excel Export -->
     <section class="card">
-      <h2><span class="step-badge">4</span> Сортировка результатов по группам и ведомость</h2>
+      <h2><span class="step-badge">4</span> Рейтинг групп, таблица лидеров и ведомость</h2>
       <div class="alert alert-info">
-        <strong>Быстрая сортировка прямо в Telegram:</strong> каждое сообщение от бота начинается с кликабельного хэштега группы (например, <code>#группа_111</code>). Нажмите на него в чате с ботом — Telegram сразу покажет только эту группу!<br>
-        <strong>Для таблицы и Excel:</strong> выделите и скопируйте сообщения от бота за нужный день, вставьте ниже — программа сама разберёт группы, отсортирует и соберёт ведомость.
+        <strong>Быстрая сортировка прямо в Telegram:</strong> нажмите на синий хэштег группы (например, <code>#группа_111</code>) в чате с ботом.<br>
+        <strong>Таблица лидеров и Excel:</strong> скопируйте сообщения от бота за урок и вставьте ниже — программа построит <strong>рейтинг группы с местами 🥇🥈🥉</strong>, отсортирует по рейтингу/ошибкам и выгрузит Excel.
       </div>
 
       <div class="form-group">
@@ -284,11 +311,12 @@
       </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;">
-        <button type="button" id="parseJournalBtn" class="btn btn-primary btn-sm">📊 Разобрать и отсортировать</button>
+        <button type="button" id="parseJournalBtn" class="btn btn-primary btn-sm">🏆 Построить рейтинг и ведомость</button>
         <select id="journalGroupFilter" style="width:auto;min-width:170px;" class="hidden">
           <option value="">Все группы</option>
         </select>
-        <select id="journalSortBy" style="width:auto;min-width:190px;" class="hidden">
+        <select id="journalSortBy" style="width:auto;min-width:210px;" class="hidden">
+          <option value="rating_desc">Сортировка: 🏆 Рейтинг (лидеры сверху)</option>
           <option value="group">Сортировка: по группе и фамилии</option>
           <option value="errors_asc">Сортировка: меньше ошибок сверху</option>
           <option value="errors_desc">Сортировка: больше ошибок сверху</option>
@@ -303,13 +331,14 @@
         <table class="journal-table">
           <thead>
             <tr>
+              <th>Место</th>
               <th>Группа</th>
               <th>Фамилия</th>
               <th>Имя</th>
+              <th>Рейтинг</th>
               <th>Ошибок</th>
-              <th>Верно</th>
               <th>Отметка</th>
-              <th>Нарушения</th>
+              <th>Наруш.</th>
               <th>Время</th>
             </tr>
           </thead>
