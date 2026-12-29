@@ -6,9 +6,10 @@ import g11p07 from './content/11/07-13-electric.mjs';
 import g11p14 from './content/11/14-23-optics.mjs';
 import g11p24 from './content/11/24-26-relativity.mjs';
 import g11p27 from './content/11/27-29-photons.mjs';
+import g11p30 from './content/11/30-34-atom.mjs';
 
 export const source = {
-  11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27]
+  11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27, ...g11p30]
 };
 
 export function records() {
