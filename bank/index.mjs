@@ -21,9 +21,10 @@ import g7p14 from './content/7/14-20-motion.mjs';
 import g7p21 from './content/7/21-27-forces.mjs';
 import g7p28 from './content/7/28-35-pressure.mjs';
 import g7p36 from './content/7/36-42-energy.mjs';
+import g7plabs from './content/7/labs.mjs';
 
 export const source = {
-  7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36],
+  7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36, ...g7plabs],
   10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34],
   11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27, ...g11p30, ...g11p35, ...g11p45]
 };
@@ -32,12 +33,13 @@ export function records() {
   return Object.entries(source).flatMap(([g, specs]) => specs.flatMap(f => expand(Number(g), f)));
 }
 
-export function select(rows, { grade, p, chapter, form, mode = 'section', optional = false } = {}) {
+export function select(rows, { grade, p, chapter, lab, form, mode = 'section', optional = false } = {}) {
   return rows.filter(r =>
     (r.status === 'verified' || (optional && r.status === 'optional')) &&
     (grade === undefined || r.grade === grade) &&
     (p === undefined || r.p === p) &&
     (chapter === undefined || r.chapter === chapter) &&
+    (lab === undefined || r.lab === lab) &&
     (form === undefined || r.form === form) &&
     r.mode === mode);
 }

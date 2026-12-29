@@ -18,9 +18,10 @@ function shape(row) {
   const ctx = row.family + '/' + row.form;
   assert.match(row.id, /^a4-\d+-\d+-[a-f0-9]{12}-[AB]$/, ctx);
   assert.ok(['A', 'B'].includes(row.form), ctx);
-  assert.ok(['section', 'chapter'].includes(row.mode), ctx);
+  assert.ok(['section', 'chapter','lab'].includes(row.mode), ctx);
   assert.ok([1,2,3].includes(row.difficulty), ctx);
-  const modes = row.mode === 'chapter' ? ['synthesis','method'] : ['reason','apply','connect','extend'];
+  const modes = row.mode === 'chapter' ? ['synthesis','method'] :
+    row.mode === 'lab' ? ['reading','conclusion'] : ['reason','apply','connect','extend'];
   assert.ok(modes.includes(row.role), ctx);
   for (const word of [row.skill, row.criteria, row.solution, row.error, row.step, q]) {
     assert.equal(typeof word, 'string', ctx);
@@ -100,7 +101,7 @@ test('Нумерация и допуск по конкретному издан�
       assert.equal(row.isbn, book.isbn);
       assert.equal(row.book, book.book);
       assert.equal(row.page, book.pages[row.p-1]);
-      assert.equal(row.chapter, book.starts.filter(n => n <= row.p).length);
+      assert.equal(row.chapter, row.lab || row.labs ? book.practical.chapter : book.starts.filter(n => n <= row.p).length);
       assert.ok(row.chapterTitle && row.edition.includes(grade));
       assert.ok(book.reviewed.includes(row.p));
       if (book.optional.includes(row.p)) assert.equal(row.status,'optional');
@@ -123,7 +124,8 @@ test('Равноценность A/B по навыку, числу действ�
   for (const [name, group] of families) {
     assert.deepEqual(group.map(r => r.form), ['A','B'], name);
     const [a,b] = group;
-    for (const k of ['book','p','page','skill','role','difficulty','t','mode','unit','places','criteria','related'])
+    for (const k of ['book','p','page','skill','role','difficulty','t','mode','unit','places','criteria','related',
+      'lab','labTitle','labs','topicPage'])
       assert.deepEqual(a[k], b[k], name + '/' + k);
     for (const k of listFields) assert.equal(a[k]?.length, b[k]?.length, name);
     if (Array.isArray(a.key)) assert.equal(a.key.length, b.key.length, name);

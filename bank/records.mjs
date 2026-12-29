@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { locate } from './books.mjs';
+import { books, locate } from './books.mjs';
 
 // Reproducible layout for editorial review. The engine can reshuffle independently.
 const tag = s => createHash('sha256').update(s, 'utf8').digest('hex');
@@ -57,12 +57,37 @@ function taskRole(item, mode) {
 }
 
 export function expand(grade, familySpec) {
-  const { p, name, skill, step, error, difficulty, mode = 'section', related = [] } = familySpec;
+  const { p, name, skill, step, error, difficulty, mode = 'section', labs, lab } = familySpec;
   const location = locate(grade, p);
   const family = ['a4', grade, p, name].join('-');
+  let related = familySpec.related ?? [];
+  if (mode === 'lab' || labs !== undefined) {
+    const block = books[grade].practical;
+    const refs = mode === 'lab' ? [lab] : labs;
+    if (!block || !Array.isArray(refs) || !refs.length || new Set(refs).size !== refs.length ||
+        !refs.every(n => Number.isInteger(n) && block.labs[n-1]) ||
+        block.labs[refs[0]-1].p !== p || related.length ||
+        (mode === 'lab' ? labs !== undefined : mode !== 'chapter' || lab !== undefined))
+      throw new Error('Invalid lab reference: ' + family);
+    const mapped = refs.map(n => block.labs[n-1].p);
+    if (mapped.some(n => locate(grade,n).status !== 'verified'))
+      throw new Error('Unverified practical task: ' + family);
+    location.chapter = block.chapter;
+    location.chapterTitle = block.title;
+    if (mode === 'lab') {
+      location.lab = lab;
+      location.topicPage = block.labs[lab-1].page;
+      location.labTitle = block.labs[lab-1].title;
+    } else {
+      location.labs = [...refs];
+      location.topicPage = block.page;
+    }
+    related = [...new Set(mapped)].filter(n => n !== p);
+  } else if (lab !== undefined) throw new Error('Unexpected lab number: ' + family);
   for (const ref of related) {
     const link = locate(grade, ref);
-    if (link.chapter !== location.chapter || link.status !== 'verified') throw new Error('Out of scope: ' + family);
+    if ((labs === undefined && link.chapter !== location.chapter) || link.status !== 'verified')
+      throw new Error('Out of scope: ' + family);
   }
   if (mode === 'chapter' && location.status !== 'verified') throw new Error('Unverified chapter task: ' + family);
   return ['A', 'B'].map(form => {
@@ -101,7 +126,7 @@ export function reviewAfterSubmission(rows, attempt) {
   return [...new Set(attempt.questionIds)].map(id => {
     const r = byId.get(id);
     if (!r || r.status === 'hold') throw new Error('Unknown or unreleased id');
-    return structuredClone({ id, skill: r.skill, page: r.page, criteria: r.criteria,
+    return structuredClone({ id, skill: r.skill, page: r.page, ...(r.topicPage ? {topicPage:r.topicPage} : {}), criteria: r.criteria,
       answer: correctText(r), solution: r.solution, error: r.error, step: r.step });
   });
 }
@@ -125,5 +150,6 @@ export function exchange(r) {
     out.final = r.chapter;
     if (r.related.length) out.also = r.related;
   }
+  if (r.mode === 'lab') out.lab = r.lab;
   return structuredClone(out);
 }

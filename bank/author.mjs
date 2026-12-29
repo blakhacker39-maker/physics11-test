@@ -25,6 +25,17 @@ export function check(item, ...related) {
   return { ...item, mode: 'chapter', related };
 }
 
+// A practical is deliberately outside the assessment for its theoretical paragraph.
+export function lab(n, reading, conclusion) {
+  return [reading, conclusion].map((item, index) => ({
+    ...item, mode: 'lab', lab: n, role: index === 0 ? 'reading' : 'conclusion'
+  }));
+}
+
+export function labCheck(item, ...labs) {
+  return { ...item, mode: 'chapter', labs };
+}
+
 // A compact way to author two independent data sets for the same experiment.
 export function duo(A, B, build) {
   return [build(...A), build(...B)];

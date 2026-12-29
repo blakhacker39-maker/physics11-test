@@ -14,7 +14,7 @@ for (const file of readdirSync(dir).filter(f => f.endsWith('.mjs'))) {
     cases.set(id,check);
   }
 }
-const rows = records().filter(r => r.grade !== 11 || r.p !== 1 || r.mode === 'chapter');
+const rows = records().filter(r => r.grade !== 11 || r.p !== 1 || r.mode !== 'section');
 const nameOf = r => r.grade + '/' + r.family.split('-').slice(3).join('-');
 
 test('Для каждой новой пары есть отдельная проверка смысла или физического расчёта', () => {

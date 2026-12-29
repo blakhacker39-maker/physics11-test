@@ -53,3 +53,15 @@ node bank/export.mjs review --grade 11 --p 1
 node bank/export.mjs student --grade 11 --chapter 1 --check --form A
 node bank/export.mjs review --grade 11 --chapter 1 --check
 ```
+
+## Практикум
+
+Каждый опыт имеет отдельный номер `lab`, страницу `topicPage`, одну пару на чтение измерений (`reading`), вторую на вывод (`conclusion`) и собственные вымышленные данные. Поля `p` и `page` остаются привязкой к опорному параграфу. У итоговой работы практикума `labs` хранит номера проверяемых опытов, а `related` — другие опорные параграфы этих опытов. В обмене это `final` и `also`. Опыты идут отдельной выборкой. Внутри самостоятельной проверки лабораторной главы допускаются разные теоретические главы, только если связи следуют из списка опытов издания.
+
+```sh
+node bank/export.mjs student --grade 7 --lab 2 --form A
+node bank/export.mjs review --grade 7 --labs
+node bank/export.mjs review --grade 7 --chapter 6 --check
+```
+
+Практические вопросы требуют разобрать записи вымышленного опыта. Ученические отчёты не собираются.
