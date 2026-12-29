@@ -31,9 +31,10 @@ import g8p32 from './content/8/32-40-light.mjs';
 import g8plabs from './content/8/labs.mjs';
 import g9p01 from './content/9/01-05-vectors.mjs';
 import g9p06 from './content/9/06-10-velocity.mjs';
+import g9p11 from './content/9/11-14-kinematics.mjs';
 
 export const source = {
-  9: [...g9p01, ...g9p06],
+  9: [...g9p01, ...g9p06, ...g9p11],
   8: [...g8p01, ...g8p06, ...g8p12, ...g8p19, ...g8p26, ...g8p32, ...g8plabs],
   7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36, ...g7plabs],
   10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34],
