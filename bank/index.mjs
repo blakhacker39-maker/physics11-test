@@ -4,9 +4,10 @@ import g11p01 from './content/11/01-oscillation.mjs';
 import g11p02 from './content/11/02-06-waves.mjs';
 import g11p07 from './content/11/07-13-electric.mjs';
 import g11p14 from './content/11/14-23-optics.mjs';
+import g11p24 from './content/11/24-26-relativity.mjs';
 
 export const source = {
-  11: [...g11p01, ...g11p02, ...g11p07, ...g11p14]
+  11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24]
 };
 
 export function records() {
