@@ -24,3 +24,9 @@ export const order = (q, sequence, solution, extras = {}) =>
 export function check(item, ...related) {
   return { ...item, mode: 'chapter', related };
 }
+
+// A compact way to author two independent data sets for the same experiment.
+export function duo(A, B, build) {
+  return [build(...A), build(...B)];
+}
+export const decimal = n => String(n).replace('.', ',');
