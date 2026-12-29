@@ -19,9 +19,10 @@ import g7p01 from './content/7/01-07-methods.mjs';
 import g7p08 from './content/7/08-13-matter.mjs';
 import g7p14 from './content/7/14-20-motion.mjs';
 import g7p21 from './content/7/21-27-forces.mjs';
+import g7p28 from './content/7/28-35-pressure.mjs';
 
 export const source = {
-  7: [...g7p01, ...g7p08, ...g7p14, ...g7p21],
+  7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28],
   10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34],
   11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27, ...g11p30, ...g11p35, ...g11p45]
 };
