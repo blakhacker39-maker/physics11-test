@@ -1,9 +1,10 @@
 // Authoring entry point, for offline use only. Do not bundle these modules into a web page.
 import { expand } from './records.mjs';
 import g11p01 from './content/11/01-oscillation.mjs';
+import g11p02 from './content/11/02-06-waves.mjs';
 
 export const source = {
-  11: [...g11p01]
+  11: [...g11p01, ...g11p02]
 };
 
 export function records() {

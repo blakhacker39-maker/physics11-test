@@ -220,3 +220,31 @@ test('Экспорт через CLI и отрицательные примеры
     ['number',{graph:{kind:'line',x:'x, м',y:'t, с',points:[[1,2],[1,3]]}}]
   ]) assert.throws(() => shape({...first.find(q=>q.t===t),...change}));
 });
+
+test('Для каждой готовой главы есть отдельные A/B без заимствования заданий параграфов', () => {
+  for (const [g, book] of Object.entries(books)) {
+    const grade = Number(g);
+    for (const [index,start] of book.starts.entries()) {
+      const chapter = index + 1;
+      const end = (book.starts[index+1] ?? book.pages.length + 1) - 1;
+      if (!book.reviewed.includes(end)) continue;
+      const ordinary = select(rows,{grade,chapter});
+      const ids = new Set(ordinary.map(r => r.family));
+      for (const form of ['A','B']) {
+        const check = select(rows,{grade,chapter,form,mode:'chapter'});
+        assert.ok(check.length >= 2,grade + '/' + chapter);
+        distinct(check.map(r => r.family));
+        for (const r of check) {
+          assert.ok(!ids.has(r.family));
+          const exported = exchange(r);
+          assert.equal(exported.final, chapter);
+          assert.deepEqual(exported.also ?? [],r.related);
+          const all = [r.p,...r.related];
+          distinct(all);
+          assert.ok(all.every(p => p>=start && p<=end && book.reviewed.includes(p) && !book.optional.includes(p)));
+          assert.equal(r.status,'verified');
+        }
+      }
+    }
+  }
+});
