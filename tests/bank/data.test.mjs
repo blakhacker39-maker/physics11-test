@@ -234,6 +234,9 @@ test('Для каждой готовой главы есть отдельные 
         const check = select(rows,{grade,chapter,form,mode:'chapter'});
         assert.ok(check.length >= 2,grade + '/' + chapter);
         distinct(check.map(r => r.family));
+        const covered = new Set(check.flatMap(r => [r.p, ...r.related]));
+        const target = new Set(ordinary.map(r => r.p));
+        assert.deepEqual(covered, target, 'Неполная самопроверка ' + grade + '/' + chapter + '/' + form);
         for (const r of check) {
           assert.ok(!ids.has(r.family));
           const exported = exchange(r);
