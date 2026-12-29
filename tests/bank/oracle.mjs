@@ -6,7 +6,7 @@ export function numbers(text) {
   return [...text.matchAll(/[−-]?\d+(?:[,.]\d+)?/gu)].map(m => Number(m[0].replace('−','-').replace(',','.')));
 }
 export const close = (a,b) => Math.abs(a-b) <= 1e-10 * Math.max(1, Math.abs(a), Math.abs(b));
-const argument = r => ({ q:r.q, v:numbers(r.q), g:r.graph?.points, form:r.form });
+const argument = r => ({ q:r.q, v:numbers(r.q), g:r.graph?.points, options:r.o, form:r.form });
 const forForm = (a,b,r) => r.form === 'B' && b !== undefined ? b : a;
 const matches = (pattern, text, r) => typeof pattern === 'function'
   ? pattern(text, numbers(text), argument(r))
