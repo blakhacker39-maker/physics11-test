@@ -26,9 +26,10 @@ import g8p01 from './content/8/01-05-transfer.mjs';
 import g8p06 from './content/8/06-11-thermal.mjs';
 import g8p12 from './content/8/12-18-field.mjs';
 import g8p19 from './content/8/19-25-circuits.mjs';
+import g8p26 from './content/8/26-31-magnets.mjs';
 
 export const source = {
-  8: [...g8p01, ...g8p06, ...g8p12, ...g8p19],
+  8: [...g8p01, ...g8p06, ...g8p12, ...g8p19, ...g8p26],
   7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36, ...g7plabs],
   10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34],
   11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27, ...g11p30, ...g11p35, ...g11p45]

@@ -1,0 +1,40 @@
+import { calc, choice, ranked } from '../oracle.mjs';
+
+// x right, y up, positive current out of the page. The field is tangent to the
+// counterclockwise circle for positive current. Test the components separately.
+const field = (x,y,current) => {
+  const [bx,by]=[-y*current,x*current];
+  return bx>0?'вправо':bx<0?'влево':by>0?'вверх':'вниз';
+};
+export default {
+  'electric-work': calc('Дж',([u,i,t])=>60*t*i*u/1000),
+  joule: calc('Дж',([r,t,i,s,j])=>r*(t*i*i+s*j*j)),
+  'power-chart': ranked(([u,i])=>u*i),
+  'same-voltage-power': choice((s,[k],{v:[a,b]})=>s.includes(a<b?'первом':'втором')&&k*Math.min(a,b)===Math.max(a,b)&&s.includes('U²/R')),
+  saving: calc('кВт·ч',([n,a,b,h,d])=>n*h*d*(a-b)/1000),
+  protection: choice((s,[i],{v:[u,a,b,limit]})=>i*u===a+b&&s.startsWith(i>limit?'Да':'Нет')),
+  fuse: choice(/проходит через вставку|плавится и разрывает/,/Разрыв последовательного|ограничило дальнейший/),
+  'split-magnet': choice((s,_,{q})=>s===(q.includes('слева северный')?'S и N':'N и S')),
+  'magnet-test': choice((s,_,{q})=>{
+    const north=q.includes('отталкивает обращённый к нему северный');
+    return /^Это|Он притягивает/.test(s)&&s.includes((s.startsWith('Это')===north)?'северный':'южный');
+  }),
+  'magnet-order': choice((s,_,{v:[l,c,r]})=>l>c&&r>c&&s.includes('сильнее середины')),
+  compass: choice((s,_,{q})=>s===(q.includes('влево')?'вправо':'вверх по рисунку')),
+  'field-lines': choice((s,_,{q})=>s===(q.includes('N слева')?'Над магнитом вправо, внутри влево':'Над магнитом влево, внутри вправо')),
+  filings: choice(/форму линий|Северный конец/,/как изгибаются|Компас показывает/),
+  oersted: choice((s,_,{q})=>s.endsWith(q.includes('к западу')?'к востоку':'к западу')),
+  'test-current': choice(/до замыкания|противоположных направлениях/),
+  'micro-magnets': choice(/направлены согласованно/),
+  'straight-wire': choice((s,_,{q})=>s===field(Number(q.includes('справа')),Number(q.includes('сверху')),q.includes('из листа')?1:-1)),
+  coil: choice((s,_,{q})=>s===(q.includes('против часовой')?'северный полюс, поле к наблюдателю':'южный полюс, поле от наблюдателя')),
+  'iron-core': choice(/в той же катушке.*обоих опытах/),
+  'charged-spheres': choice((s,_,{q})=>/при сближении.*притянутся/i.test(s)||s.startsWith(q.includes('положительно')?'Первая заряжена отрицательно':'Первая заряжена положительно')),
+  'ion-total': calc('e',([n,p,e])=>p*n-e*n),
+  'path-work': calc('Дж',([x,y,i,t])=>t*i*(x+y)/1000),
+  'supply-test': choice(/превращает энергию|тот же путь/),
+  'wire-load': calc('А',([l,S,p,R,U])=>U*S/(p*l+R*S)),
+  'current-reserve': calc('Вт',([U,i,a,b])=>U*(i-a/U-b/U)),
+  'pole-compass': choice((s,_,{q})=>s.startsWith(q.includes('к ближайшему')?'Ближайший южный':'Ближайший северный')),
+  'reverse-field': choice((s,_,{q})=>s===field(0,-1,q.includes('из листа')?-1:1))
+};
