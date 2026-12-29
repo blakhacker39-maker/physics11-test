@@ -1,0 +1,26 @@
+// Editor only. A pair shares its learning objective and feedback strategy.
+// Correct labels live here as text. Only the exchange file uses zero-based indices.
+export const points = (x, y, values, kind = 'points') => ({ x, y, kind, points: values });
+
+export function pair(p, name, skill, difficulty, step, error, A, B, meta = {}) {
+  return { p, name, skill, difficulty, step, error, A, B, ...meta };
+}
+
+export const number = (q, unit, value, solution, extras = {}) =>
+  ({ t: 'number', q, unit, value: String(value), solution, places: null, ...extras });
+
+export const single = (q, answer, other, solution, extras = {}) =>
+  ({ t: 'single', q, yes: [answer], no: other, solution, ...extras });
+
+export const multi = (q, yes, no, solution, extras = {}) =>
+  ({ t: 'multi', q, yes, no, solution, ...extras });
+
+export const match = (q, pairs, solution, extras = {}) =>
+  ({ t: 'match', q, pairs, solution, ...extras });
+
+export const order = (q, sequence, solution, extras = {}) =>
+  ({ t: 'order', q, sequence, solution, ...extras });
+
+export function check(item, ...related) {
+  return { ...item, mode: 'chapter', related };
+}

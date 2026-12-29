@@ -1,0 +1,21 @@
+// Authoring entry point, for offline use only. Do not bundle these modules into a web page.
+import { expand } from './records.mjs';
+import g11p01 from './content/11/01-oscillation.mjs';
+
+export const source = {
+  11: [...g11p01]
+};
+
+export function records() {
+  return Object.entries(source).flatMap(([g, specs]) => specs.flatMap(f => expand(Number(g), f)));
+}
+
+export function select(rows, { grade, p, chapter, form, mode = 'section', optional = false } = {}) {
+  return rows.filter(r =>
+    (r.status === 'verified' || (optional && r.status === 'optional')) &&
+    (grade === undefined || r.grade === grade) &&
+    (p === undefined || r.p === p) &&
+    (chapter === undefined || r.chapter === chapter) &&
+    (form === undefined || r.form === form) &&
+    r.mode === mode);
+}
