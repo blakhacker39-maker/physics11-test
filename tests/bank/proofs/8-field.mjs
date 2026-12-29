@@ -1,0 +1,37 @@
+import { calc, choice, mapping, ranked, sequence } from '../oracle.mjs';
+
+const polarity = (sgn) => sgn > 0 ? 'положительный' : 'отрицательный';
+const same = action => action==='отталкивает' ? 1 : -1;
+export default {
+  'charge-chain': choice((s,_,{q})=>{
+    const [first,second]=q.match(/отталкивает|притягивает/g);
+    const b=(q.includes('У А заряд положительный')?1:-1)*same(first);
+    return s===polarity(b)+' и '+polarity(b*same(second));
+  }),
+  'both-charged': choice(/порознь.*новой нейтральной/),
+  repel: choice((s,_,{q})=>s.endsWith(polarity((q.includes('положительно')?1:-1)*(s.startsWith('Её')?1:-1)))),
+  bridge: choice(/Сплошным.*зачищенными/),
+  'hold-charge': choice(/сухую пластмассовую|сухую стеклянную/),
+  material: choice(/Обычно воздух.*при грозовом/,/плёнка может дать путь/),
+  'induced-sides': choice((s,_,{q})=>{
+    const source=q.includes('положительным')?1:-1;
+    return s==='Ближний '+polarity(-source)+', дальний '+polarity(source);
+  }),
+  'induced-order': sequence([/^Поднести/,/^Разомкнуть/,/^Отдалить/,/^Восстановить/]),
+  'induction-return': choice(/были противоположны|снова нейтральны/),
+  discreteness: choice((s,[n],{q})=>Number.isInteger(n)&&Math.sign(n)===(q.includes('получило')?-1:1)),
+  'electron-count': calc('электронов',([q,,e])=>-q*1e-17/(e*1e-19)),
+  separation: choice((s,[v],{q,v:[m]})=>v===(q.includes('со второй')?m:-m)),
+  neutrality: calc('e',([p,,e])=>p-e),
+  'ion-map': mapping((l,r,[p,e],[z])=>p-e===z),
+  'electron-shell': choice((s,[x],{q,v:[p]})=>{
+    const z=q.includes('отдал')?1:-1;
+    return s.startsWith('Электронов') ? x===p-z : s.startsWith('Ион')&&s.includes(z>0?'положительным':'отрицательным');
+  }),
+  field: choice(/отклонение.*разрядили/),
+  'field-rank': ranked(([v],s)=>s.endsWith('мДж')?v:1000*v),
+  'field-sum': calc('усл. ед.',([sum,a])=>sum-a),
+  'work-charge': calc('Дж',([kV,mC])=>kV*mC),
+  'voltage-plot': calc('В',(_,g)=>g.at(-1)[1]/g.at(-1)[0]),
+  'split-work': choice((s,[w],{v:[q,a,b]})=>w===q*a+q*b&&s.includes('сумму'))
+};
