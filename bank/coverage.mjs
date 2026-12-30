@@ -72,6 +72,11 @@ for (const grade of grades) {
   write('## '+grade+' класс');
   write('');
   write(b.edition+'. ISBN '+b.isbn+'.');
+  const reasons = select(items,{grade}).filter(r=>r.family.includes('-explain-'));
+  if (reasons.length) {
+    write('');
+    write('Выбор вывода вместе с обоснованием — '+reasons.map(r=>link('§ '+r.p,r)).join(', ')+'.');
+  }
   for (const [i,title] of [...b.chapters,b.practical.title].entries()) {
     const chapter=i+1;
     const lab = chapter===b.practical.chapter;

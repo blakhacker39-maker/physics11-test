@@ -12,6 +12,13 @@ export const number = (q, unit, value, solution, extras = {}) =>
 export const single = (q, answer, other, solution, extras = {}) =>
   ({ t: 'single', q, yes: [answer], no: other, solution, ...extras });
 
+// Both conclusions appear twice. A correct conclusion alone is insufficient.
+export function explain(q, [claim, reason, trap], [alternative, first, second], solution) {
+  return single(q, claim + '. ' + reason, [
+    claim + '. ' + trap, alternative + '. ' + first, alternative + '. ' + second
+  ], solution);
+}
+
 export const multi = (q, yes, no, solution, extras = {}) =>
   ({ t: 'multi', q, yes, no, solution, ...extras });
 

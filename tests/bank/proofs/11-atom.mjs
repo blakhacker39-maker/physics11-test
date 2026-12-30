@@ -7,7 +7,7 @@ export default {
   neutral: mapping((l,r,[n],[q],{v:[e]})=>r.startsWith('+')&&close(q,n*e)),
   gap: calc('эВ',([a,b])=>a-b),
   ionize: choice((s,[e],{v:[,b]})=>close(e,-b)&&s.includes('до нуля')),
-  'cascade-v2': ranked(([a,b])=>a-b),
+  'cascade-v3': ranked(([a,b])=>a-b),
   'dark-lines-v2': choice((s,[l],{g})=>{
     const i=g.findIndex(([x])=>x===l);
     return i>0&&i+1<g.length&&g[i][1]<Math.min(g[i-1][1],g[i+1][1]);

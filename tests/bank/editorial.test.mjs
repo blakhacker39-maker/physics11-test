@@ -33,6 +33,7 @@ test('Нет подсказки длиной единственного отве
     for (const s of [r.q, r.error, r.solution, r.step, r.skill,
       ...['o','left','right','items'].flatMap(k => r[k] ?? [])]) {
       assert.equal(s,s.trim(),r.family);
+      assert.doesNotMatch(s, /(?<!\p{L})в втор[а-яё]*(?!\p{L})/iu,r.id);
       assert.doesNotMatch(s, /\u00ad|\u200b|\u202e|\bInfinity\b|\d[,.]\d{9}|\d\.\d+\b/u,r.family + ' ' + s);
     }
   }
@@ -45,6 +46,25 @@ test('После обмена редакторские ответы восста
     for (const key of ['book','p','t','q','o','items','left','right','unit','graph'])
       assert.deepEqual(clone[key], question(r)[key], r.id + '/' + key);
     if (r.t === 'number') assert.equal(String(Number(clone.key)),clone.key,r.id);
+  }
+});
+
+test('В заданиях с обоснованием нельзя выбрать единственный ответ только по выводу', () => {
+  const reasons=rows.filter(r=>r.family.includes('-explain-'));
+  assert.ok(reasons.length>0);
+  for (const r of reasons) {
+    assert.equal(r.t,'single',r.id);
+    assert.match(r.q,/почему|объяснени|обосновани/iu,r.id);
+    const claims=new Map();
+    const details=new Set();
+    for (const option of r.o) {
+      const [claim,reason,...rest]=option.split('. ');
+      assert.ok(claim && reason?.length>12 && !rest.length,r.id);
+      claims.set(claim,(claims.get(claim)??0)+1);
+      details.add(reason);
+    }
+    assert.deepEqual([...claims.values()],[2,2],r.id);
+    assert.equal(details.size,4,r.id);
   }
 });
 

@@ -21,7 +21,7 @@ export default {
   'electric-work': calc('Дж',([u,i,t])=>60*t*i*u/1000),
   joule: calc('Дж',([r,t,i,s,j])=>r*(t*i*i+s*j*j)),
   'power-chart': ranked(([u,i])=>u*i),
-  'same-voltage-power': choice((s,[k],{v:[a,b]})=>s.includes(a<b?'первом':'втором')&&k*Math.min(a,b)===Math.max(a,b)&&s.includes('U²/R')),
+  'same-voltage-power-v2': choice((s,[k],{v:[a,b]})=>s.includes(a<b?'первом':'втором')&&k*Math.min(a,b)===Math.max(a,b)&&s.includes('U²/R')),
   'saving-v2': calc('кВт·ч',([n,a,b,h,d])=>n*h*d*(a-b)/1000),
   protection: choice((s,[i],{v:[u,a,b,limit]})=>i*u===a+b&&s.startsWith(i>limit?'Да':'Нет')),
   'fuse-v2': choice(/проходит через вставку|плавится и разрывает/,/Разрыв последовательного|ограничило дальнейший/),

@@ -85,7 +85,8 @@ test('Карта воспроизводима и ссылается на стр�
     assert.ok(match,path+'#L'+line);
     linked.add(['a4',grade,match[1],match[2]].join('-'));
   }
-  for (const r of all.filter(r=>r.mode==='chapter')) assert.ok(linked.has(r.family),r.id);
+  for (const r of all.filter(r=>r.mode==='chapter'||r.family.includes('-explain-')))
+    assert.ok(linked.has(r.family),r.id);
   assert.doesNotMatch(map,/"(?:key|solution|answer|error)"\s*:/);
 });
 

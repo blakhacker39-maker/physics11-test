@@ -1,5 +1,6 @@
 // Authoring entry point, for offline use only. Do not bundle these modules into a web page.
 import { expand } from './records.mjs';
+import g11reasons from './content/11/reasons.mjs';
 import g11checks from './content/11/checks.mjs';
 import g11p01 from './content/11/01-oscillation.mjs';
 import g11p02 from './content/11/02-06-waves.mjs';
@@ -10,6 +11,7 @@ import g11p27 from './content/11/27-29-photons.mjs';
 import g11p30 from './content/11/30-34-atom.mjs';
 import g11p35 from './content/11/35-44-nuclei.mjs';
 import g11p45 from './content/11/45-world.mjs';
+import g10reasons from './content/10/reasons.mjs';
 import g10checks from './content/10/checks.mjs';
 import g10p01 from './content/10/01-10-molecular.mjs';
 import g10p11 from './content/10/11-15-thermodynamics.mjs';
@@ -49,8 +51,8 @@ export const source = {
   9: [...g9p01, ...g9p06, ...g9p11, ...g9p15, ...g9p21, ...g9p25, ...g9p31, ...g9plabs, ...g9checks],
   8: [...g8p01, ...g8p06, ...g8p12, ...g8p19, ...g8p26, ...g8p32, ...g8plabs, ...g8checks],
   7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36, ...g7plabs, ...g7checks],
-  10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34, ...g10plabs, ...g10checks],
-  11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27, ...g11p30, ...g11p35, ...g11p45, ...g11plabs, ...g11checks]
+  10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34, ...g10reasons, ...g10plabs, ...g10checks],
+  11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27, ...g11p30, ...g11p35, ...g11p45, ...g11reasons, ...g11plabs, ...g11checks]
 };
 
 export function records() {
