@@ -115,6 +115,9 @@ bars('Запуск, №','Работа, кДж','7-38-check-power-map');
 bars('Образец, №','Отсчёт, мл','7-20-check-displaced-samples');
 bars('Опыт, №','Ток, мА','8-26-check-second-branch');
 bars('Линза, №','До экрана, см','8-38-check-screen-map');
+bars('Тело, №','Объём, см³','9-29-check-submerged-load');
+line('t, с','vₓ, м/с','9-31-check-cart-impulse');
+line('Удлинение, мм','Сила, Н','9-19-check-spring-fluid');
 
 const data = records().filter(r=>r.graph);
 const key = r => r.family.slice(3).replace(/-v\d+$/u,'');
@@ -157,6 +160,7 @@ test('Таблица для чтения без рисунка сохраняе�
 // Consecutive segment slopes. A plateau in a heating curve and a rest
 // interval in a distance plot are part of the problem, not drawing details.
 const pieces = {
+  '9-31-check-cart-impulse':['+0-+','-+-0'],
   '10-32-check-loop-intervals':['+0-+','0-+-'],
   '7-18-route-plot':'+0+', '7-38-power-plot':'++',
   '8-8-melt-duration':'+0+', '8-8-crystal':['-0-','+0+'],
@@ -224,6 +228,7 @@ const linearSamples = g => constant(g.slice(1).map(([x,y])=>(y-g[0][1])/(x-g[0][
 const exponential = g => g.every(([,n])=>n>0)&&falling(g)&&
   linearSamples(g.map(([time,n])=>[time,Math.log2(n)]));
 const sampleTests = {
+  '9-29-check-submerged-load':(g,form)=>positiveCategories(g)&&g.length===4&&g.every(([n,V],i)=>n===i+1&&V<(form==='A'?400:500)),
   '8-38-check-screen-map':(g,form)=>positiveCategories(g)&&g.length===4&&g.every(([n],i)=>i+1===n)&&
     g.some(([,d])=>d===(form==='A'?20:24)),
   '8-26-check-second-branch':(g,form)=>positiveCategories(g)&&g.length===4&&g.every(([n,I],i)=>n===i+1&&I<(form==='A'?500:600)),
