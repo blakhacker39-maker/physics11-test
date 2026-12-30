@@ -19,7 +19,7 @@ export default {
     if (d) return close(p/d,s.startsWith('Кинетическая')?1-u:u);
     return false;
   }),
-  'energy-rate': calc('Гц', ([t,n]) => 1/(t/(2*n))),
+  'energy-rate-v2': calc('Гц',([a,b,t])=>1/(2*t/(b-a))),
   'sample-peak': choice((s,[n],{g}) => n === [...g].sort((a,b)=>b[1]-a[1])[0][0] && /между точками/.test(s)),
   road: calc('Гц', ([v,d]) => 1000*v/(3600*d)),
   drive: choice((s,[f],{v}) => (f===v[1] && /установления/.test(s)) || /амплитуда свободного движения убывает/.test(s)),

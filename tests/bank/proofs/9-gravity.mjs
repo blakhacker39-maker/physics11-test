@@ -19,7 +19,7 @@ export default {
     if (s.startsWith('Проекция силы')) return a===-F;
     return s.startsWith('Проекция ускорения')&&(s.includes('первой')?a*m===F:a*k*w===-F);
   }),
-  'drop-scale':calc('с',([m,F,h])=>Math.sqrt(2*h*m/F)),
+  'drop-scale-v2': calc('с',([m,F,h])=>Math.sqrt(2*h*m/F)),
   'twin-planets':choice((s,[P,n],{v:[k,F]})=>s.includes('уменьшится')&&P*n===F&&n===k*k),
   'drag-graph':calc('Н',([t,m,F],[[a,u],,[b,v]])=>F-m*(v-u)/(b-a))
 };

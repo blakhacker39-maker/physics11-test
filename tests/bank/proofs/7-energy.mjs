@@ -11,7 +11,7 @@ export default {
   motor: calc('Н',([v,N])=>3600*N/v),
   'motor-time': mapping((l,r,[t],[A],{v:[N]})=>A===N*60*t),
   kinetic: calc('Дж',([m,v])=>m*v*v/2000),
-  'velocity-square': choice((s,[n],{v:[a,b]})=>n*a*a===b*b&&/квадрату отношения/.test(s)),
+  'velocity-square-v2': choice((s,[n],{v:[a,b]})=>n*a*a===b*b&&/квадрату отношения/.test(s)),
   'stop-force': calc('Н',([m,v,x])=>m*v*v/(2*x)),
   'stored-v2': choice(/Поднимают противовес|Сжимают первоначально|Изгибают упругую/,
     /Растягивают|Поднимают груз|Сжимают пружину/),
@@ -25,8 +25,8 @@ export default {
   dissipation: choice((s,[n],{v:[E,K,U]})=>n+K+U===E&&/трения/.test(s)),
   climb: calc('м',([v,g])=>v*v/(2*g)),
   'lift-performance': calc('Вт',([F,d,t,k])=>F*(d/t)*k/100),
-  'double-demand': calc('раз',([m,v,M,u])=>(M/m)*(u/v)**2),
+  'double-demand-v2': calc('раз',([m,v,M,u])=>(M/m)*(u/v)**2),
   'spring-release-v2': choice(/Кинетическая.*растёт|Потенциальная.*убывает|Сумма энергий.*сохраняется/,
     /Потенциальная.*увеличивается|Кинетическая.*уменьшается|Сумма энергий.*сохраняется/),
-  'two-heights': calc('м/с',([a,b,g])=>Math.sqrt(2*g*(a-b)))
+  'two-heights-v2': calc('м/с',([a,b,g])=>Math.sqrt(2*g*(a-b)))
 };

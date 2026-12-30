@@ -21,7 +21,7 @@ export default {
   thermometer: choice((s,[k],{v:[ratio]})=>k*k===ratio&&s.includes('при одинаковых')),
   'equilibrium-v2': choice(/показывают одну температуру|компенсирован обратным|продолжают тепловое движение/,
     /термометров в отсеках совпадают|перенос теплоты через стенку равен нулю|молекул в отсеках может быть различным/),
-  state: calc('л',([m,M,T,p,R])=>1e3*R*T*(m/1e3)/(p*1e3*(M/1e3))),
+  'state-v2': calc('л',([m,M,T,p,R])=>1e3*R*T*(m/1e3)/(p*1e3*(M/1e3))),
   partial: choice((s,[d],{v:[p,a,b]})=>d+a+b===p&&/член суммы/.test(s)),
   'gas-map': mapping((l,r,[p,V],[amount],{v:[rt]})=>close(amount*rt,p*V)),
   isotherm: calc('л',([p],g)=>g.reduce((sum,[x,y])=>sum+x*y,0)/g.length/p),

@@ -9,7 +9,7 @@ export default {
   contract: calc('м',([b,l])=>Math.sqrt(l*l-(b*l)**2)),
   'postulates-v2': choice((s,_,{q})=>s.includes('проекция')?
     s.endsWith(q.includes('назад')?'−c':'+c'):/одинаков|один и тот же/.test(s)),
-  rest: calc('нг',([kJ,c])=>kJ*1000*1e12/(c*1e8)**2),
+  'rest-v2': calc('нг',([kJ,c])=>kJ*1000*1e12/(c*1e8)**2),
   'limit-v2': choice(/Скорость меньше c.*уменьшаются/,/ниже c.*наклон.*уменьшается/),
   'heat-mass': ranked(([received,out])=>received-out),
   'chapter-signals': choice((s,[u],{v:[a,b]})=>s.endsWith(' и c')&&u-b===a),

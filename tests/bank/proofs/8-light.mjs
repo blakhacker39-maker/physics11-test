@@ -22,7 +22,11 @@ export default {
   dioptre: calc('дптр',([d])=>-100/d),
   'axis-ray': calc('дптр',([x],g)=>100/(g.find(([,y])=>y===0)[0]-x)),
   'lens-pairs': mapping((s,t,[d],[p])=>s.startsWith('Собирающая')?p*d===100:p*d===-100),
-  'image-range': choice((s,_,{v:[f,d]})=>s.startsWith('Действительное')&&s.endsWith(d<2*f?'увеличенное':'уменьшенное')),
+  'image-range-v2': choice((s,[d],{v:[f],q})=>{
+    if (d<=f) return false;
+    const ratio=f/(d-f);
+    return q.includes('больше')?ratio>1:ratio<1;
+  }),
   similarity: calc('см',([h,d,s])=>s/(d/h)),
   'virtual-ray-v2': choice(/через оптический центр без отклонения|обратные продолжения|продолжение через ближний фокус/,
     /через центр линзы по одной прямой|провести через дальний фокус|Продлить выходящие лучи назад/),

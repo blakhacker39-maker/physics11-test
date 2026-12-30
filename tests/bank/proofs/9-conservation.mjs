@@ -10,7 +10,7 @@ export default {
   'isolation-v2': choice(/всё время направлены вертикально|внешних сил меньше допуска|только две равные по модулю/,
     /только силы взаимодействия|противоположные импульсы|меньше установленной погрешности/),
   'oblique-work':calc('Дж',([s,F,angle])=>F*s*Math.cos(angle*Math.PI/180)),
-  'power-speed':calc('кВт',([v,F])=>F*v/3600),
+  'power-speed-v2': calc('кВт',([v,F,c])=>F*(v*1000)*c/(3600*1000)),
   'perpendicular-work-v2': choice(/тяжести|Нормальная/,/тяжести|трения скольжения/),
   'elastic-change':calc('Дж',([k,a,b])=>k*(a+b)*(b-a)/20000),
   'zero-level-v2': choice((s,[Q],{v:[m,H,h,g],q})=>Q===m*g*h&&
@@ -23,7 +23,7 @@ export default {
   }),
   'full-ledger':choice((s,[E,T],{v:[k,u,w]})=>E===k+u&&T-E===w),
   'energy-loss':calc('Дж',([m,h,v,g])=>m*(g*h-v**2/2)),
-  'fall-exchange':calc('м/с',([H,h,g])=>Math.sqrt(2*g*H-2*g*h)),
+  'fall-exchange-v2': calc('м/с',([H,u,h,g])=>Math.sqrt(2*((u*u/2+g*H)-g*h))),
   'energy-graph':choice((s,[t,x],{g})=>s.includes('увеличилась')?
     t===g[1][0]&&x===g[0][1]-g[1][1]:s.includes('осталась прежней')),
   'loss-coupling':calc('Дж',([m,v,M])=>v**2/(2*(1/m+1/M))),

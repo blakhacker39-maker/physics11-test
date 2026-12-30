@@ -41,7 +41,7 @@ const proofs = {
     for (const [t,x] of samples)
       assert.ok(close(samples[0][1]*Math.cos(2*Math.PI*(t-samples[0][0])/period), x));
   },
-  travel(q) {
+  'travel-v2'(q) {
     const [lo,hi,n] = data(q.q);
     const center = (lo+hi)/2;
     const path = 4 * n * (hi - center);

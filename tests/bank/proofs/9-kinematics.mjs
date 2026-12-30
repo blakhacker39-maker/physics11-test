@@ -30,7 +30,7 @@ export default {
   'centripetal-order':ranked(([r,w])=>(r*w)**2/r),
   'camera':choice(/^Положение метки на ободе.*основанием/),
   'map-sum':calc('м',([x,y,z])=>Math.hypot(x-z,y)),
-  'passing-graph':calc('с',([_,x,v],[[t,a],[u,b]])=>(a-x)/(v-(b-a)/(u-t))),
+  'passing-graph-v2': calc('с',([_,x,v],[[t,a],[u,b]])=>(a-x)/(v-(b-a)/(u-t))),
   'closed-run-v2': choice((s,[v],{v:[t,d]})=>{
     if (s.includes('второго меньше')) return d/t<v;
     return s.startsWith('У обоих')?t*v===d:s.includes('перемещения нулевая');

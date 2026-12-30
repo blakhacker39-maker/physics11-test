@@ -27,7 +27,7 @@ export default {
     return degree(l)===degree(r)&&degree(l)===degree(v)&&(op==='+'?a+b:a-b)===c;
   }),
   'length-order': ranked(([n],s)=>n*(s.endsWith('мм')?1:s.endsWith('см')?10:1000)),
-  intervals: calc('мл',([a,b,n])=>(b-a)/(n+1)),
+  'intervals-v2': calc('мл',([a,b,n])=>(b-a)/(n+1)),
   precision: choice((s,[r,d],{v:[length], options})=>r>=length &&
     options.every(z=>{const [limit,price]=z.match(/\d+(?:,\d+)?/g).map(x=>+x.replace(',','.'));return limit<length||d<=price;})),
   'half-step': calc('°C',([a,b,n])=>(b-a)/(2*n)),

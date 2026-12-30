@@ -1,7 +1,7 @@
 import { calc, choice, sequence } from '../oracle.mjs';
 
 export default {
-  'water-kit': calc('моделей',([h,o])=>Math.min(Math.floor(h/2),o)),
+  'water-kit-v2': calc('шариков',([h,o])=>h+o-3*Math.min(Math.floor(h/2),o)),
   identity: choice(/^Сохранить.*состав/,/^Оставить.*состава/),
   discrete: choice(/очень много|распределиться/,/множество|разных пробах/),
   diffusion: choice(/расплывается.*неподвижной/,/Граница.*размывается/),

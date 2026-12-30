@@ -19,7 +19,7 @@ export default {
   'speed-plot': calc('м',([a,b],g)=>g.every(([,v])=>v===g[0][1])?(b-a)*g[0][1]:NaN),
   slope: choice((s,[d],{g:[,[t,x]],v:[T,y]})=>d===Math.abs(x/t-y/T)&&s.includes(x*T>y*t?'первый':'второй')),
   'plot-links': mapping((l,r,[t],[s],{g})=>g.find(([x])=>x===t)[1]*t===s),
-  pause: calc('м/с',([x,t,d,y,u])=>(x+y)/(60*(t+d+u))),
+  'pause-v2': calc('м/с',([x,t,d,y,u])=>(x+y)/(60*(t+d+u))),
   'two-speeds': choice((s,[n],{v:[t,a,u,b]})=>n*(t+u)===a*t+b*u && s.includes('весь путь')),
   'route-plot': calc('м/с',([t],g)=>g.at(-1)[1]/t),
   'time-budget': calc('мин',([s,m,v])=>(60*s-v*m)/v),

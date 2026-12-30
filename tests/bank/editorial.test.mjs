@@ -90,3 +90,21 @@ test('Числовой ответ согласован с точностью, у
     }
   }
 });
+
+test('Каждое числовое решение показывает полученное значение с правильным знаком', () => {
+  for (const r of rows.filter(r=>r.t==='number')) {
+    const values = [...r.solution.matchAll(/[−-]?\d+(?:,\d+)?/gu)]
+      .map(m=>Number(m[0].replace('−','-').replace(',','.')));
+    assert.ok(values.includes(Number(r.key)),r.id);
+  }
+});
+
+// This set asks for calculations. A direct reading from a future table may
+// legitimately repeat a number in the question and would need separate review.
+test('В расчётных вопросах нельзя угадать результат, переписав данное из текста', () => {
+  for (const r of rows.filter(r=>r.t==='number')) {
+    const inputs = [...r.q.matchAll(/[−-]?\d+(?:,\d+)?/gu)]
+      .map(m=>Number(m[0].replace('−','-').replace(',','.')));
+    assert.ok(!inputs.includes(Number(r.key)),r.id);
+  }
+});

@@ -26,7 +26,7 @@ export default {
     const R={'Первый':a,'Второй':b,'Третий':c,'Первый и второй вместе':a+b};
     return x*(a+b+c)===R[l]*u;
   }),
-  'parallel-inverse': calc('Ом',([u,i,j])=>u/(i-j)),
+  'parallel-inverse-v2': calc('Ом',([u,i,j])=>u/(i-j)),
   'parallel-equivalent': choice((s,[r],{v:[a,b]})=>close(1/r,1/a+1/b)&&s.includes('обратные')),
   'parallel-remove-v2': choice((s,[n],{v:[a,b,U]})=>{
     if (s.startsWith('Ток в первом')) return close(n*a,U);

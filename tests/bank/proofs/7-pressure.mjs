@@ -8,7 +8,7 @@ export default {
   'gas-wall': choice(/частицы.*ударяются/i),
   'gas-change-v2': choice(/Объём уменьшают|Температуру повышают/,/увеличивая объём|Газ охлаждают/),
   'gas-trend': choice((s,[d],{g})=>d===g[0][1]-g[2][1]&&/в каждом следующем опыте ниже/.test(s)&&g[0][1]>g[1][1]&&g[1][1]>g[2][1]),
-  pascal: calc('кПа',([S,F])=>10*F/S),
+  'pascal-v2': calc('кПа',([S,F])=>10*F/S),
   'pascal-area': calc('Н',([p,S])=>p*S/10),
   transmission: choice((s,[d],{v:[a,b,c]})=>d-b===c-a&&s.includes('одинакова')),
   depth: calc('кПа',([H,h,d,g])=>d*g*(H-h)*1e-5),

@@ -11,7 +11,7 @@ export default {
   joule: calc('Дж',([r,t,i,s,j])=>r*(t*i*i+s*j*j)),
   'power-chart': ranked(([u,i])=>u*i),
   'same-voltage-power': choice((s,[k],{v:[a,b]})=>s.includes(a<b?'первом':'втором')&&k*Math.min(a,b)===Math.max(a,b)&&s.includes('U²/R')),
-  saving: calc('кВт·ч',([n,a,b,h,d])=>n*h*d*(a-b)/1000),
+  'saving-v2': calc('кВт·ч',([n,a,b,h,d])=>n*h*d*(a-b)/1000),
   protection: choice((s,[i],{v:[u,a,b,limit]})=>i*u===a+b&&s.startsWith(i>limit?'Да':'Нет')),
   'fuse-v2': choice(/проходит через вставку|плавится и разрывает/,/Разрыв последовательного|ограничило дальнейший/),
   'split-magnet': choice((s,_,{q})=>s===(q.includes('слева северный')?'S и N':'N и S')),
@@ -37,7 +37,7 @@ export default {
   'path-work': calc('Дж',([x,y,i,t])=>t*i*(x+y)/1000),
   'supply-test-v2': choice(/превращает энергию|тот же путь|Напряжение измеряют между/),
   'wire-load': calc('А',([l,S,p,R,U])=>U*S/(p*l+R*S)),
-  'current-reserve': calc('Вт',([U,i,a,b])=>U*(i-a/U-b/U)),
+  'current-reserve-v2': calc('Вт',([U,i,a,b])=>U*(i-a/U-b/U)),
   'pole-compass': choice((s,_,{q})=>s.startsWith(q.includes('к ближайшему')?'Ближайший южный':'Ближайший северный')),
   'reverse-field': choice((s,_,{q})=>s===field(0,-1,q.includes('из листа')?-1:1))
 };

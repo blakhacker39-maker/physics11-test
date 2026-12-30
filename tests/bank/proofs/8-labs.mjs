@@ -18,7 +18,7 @@ export default {
   'lab-screen':calc('дптр',([a,b])=>100/(b-a)),
   'lab-focus-v2': choice(/Первый, лучи от каждой далёкой точки почти параллельны/,/Во втором опыте.*почти параллельны/),
   'practical-balance':calc('Дж/(кг·°C)',([a,b,m,t,f])=>1000*(a+b)/m/(t-f)),
-  'practical-meters':calc('Ом',([n,k,U])=>1000*U/n/k),
+  'practical-meters-v2': calc('Ом',([n,k,U])=>1000*U/n/k),
   'practical-topology':choice((s,_,{v:[a,b,x,y]})=>x===a+b&&close(1/y,1/a+1/b)
     ? s.startsWith('Сначала последовательно') : y===a+b&&close(1/x,1/a+1/b)&&s.startsWith('Сначала параллельно')),
   'practical-lenses':calc('дптр',([a,b,c,d])=>100/(b-a)-100/(d-c))

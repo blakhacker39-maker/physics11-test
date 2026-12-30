@@ -28,7 +28,7 @@ export default {
   'ampere-slope': calc('Тл',([l],g)=>g.at(-1)[1]*1e-3/g.at(-1)[0]/(l/100)),
   'ampere-axis': choice((s,_,{q})=>s===direction(cross(q.includes('Ток идёт вправо')?[1,0,0]:[0,1,0],[0,0,q.includes('в лист')?-1:1]))),
   'magnetic-sum': mapping((s,t,[a,b],[c])=>a===c-b),
-  track: calc('см',([v,k,,b])=>100*v*1e3/(k*1e6*b)),
+  'track-v2': calc('см',([v,k,,b])=>100*v*1e3/(k*1e6*b)),
   orbit: choice(/Радиус окружности вырос|Период обращения не изменился/),
   'negative-orbit': choice((s,_,{q})=>s===direction(cross([q.includes('вправо')?-1:1,0,0],[0,0,1]))),
   flux: calc('мВб',([S,B,a])=>S*1e-4*B*Math.sin(a*Math.PI/180)*1e3),

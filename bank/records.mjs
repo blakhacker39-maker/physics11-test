@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { books, locate } from './books.mjs';
+import { quantityLabel } from './language.mjs';
 
 // Reproducible layout for editorial review. The engine can reshuffle independently.
 const tag = s => createHash('sha256').update(s, 'utf8').digest('hex');
@@ -167,8 +168,8 @@ export function reviewAfterSubmission(rows, attempt) {
     const r = byId.get(id);
     if (!r) throw new Error('Unknown or unreleased id');
     checkRelease(r);
-    const answer = r.t === 'number' && r.places !== null
-      ? Number(r.key).toFixed(r.places).replace('.',',') + ' ' + r.unit
+    const answer = r.t === 'number'
+      ? quantityLabel(r.key,r.unit,r.places)
       : correctText(r);
     return structuredClone({ id, skill: r.skill, page: r.page, ...(r.topicPage ? {topicPage:r.topicPage} : {}), criteria: r.criteria,
       answer, solution: r.solution, error: r.error, step: r.step });
@@ -181,7 +182,7 @@ export function correctText(r) {
     case 'multi': return r.key.map(i => r.o[i]);
     case 'match': return r.left.map((v, i) => [v, r.right[r.key[i]]]);
     case 'order': return r.key.map(i => r.items[i]);
-    case 'number': return r.key.replace('.', ',') + ' ' + r.unit;
+    case 'number': return quantityLabel(r.key,r.unit);
   }
 }
 

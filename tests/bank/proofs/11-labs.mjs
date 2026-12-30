@@ -1,7 +1,7 @@
 import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
 
 export default {
-  'lab-pendulum':calc('мс',([n,t,N,T])=>1000*Math.abs(t*N-T*n)/(n*N)),
+  'lab-pendulum-v2': calc('мс',([n,t,N,T])=>1000*Math.abs(t*N-T*n)/(n*N)),
   'lab-amplitude-v2': choice((s,_,{v:[a,t,x,b,u,y]})=>Math.max(t-x,u-y)<=Math.min(t+x,u+y)
     ? s.includes('интервалы перекрываются') : s.startsWith('Интервалы не пересекаются')),
   'lab-gravity':calc('м/с²',([l,n,t,pi])=>(l/100)*(2*pi/(t/n))**2,2),
