@@ -17,6 +17,7 @@ import g10p16 from './content/10/16-24-electrostatics.mjs';
 import g10p25 from './content/10/25-26-dc.mjs';
 import g10p27 from './content/10/27-33-magnetism.mjs';
 import g10p34 from './content/10/34-37-carriers.mjs';
+import g7checks from './content/7/checks.mjs';
 import g7p01 from './content/7/01-07-methods.mjs';
 import g7p08 from './content/7/08-13-matter.mjs';
 import g7p14 from './content/7/14-20-motion.mjs';
@@ -45,7 +46,7 @@ import g11plabs from './content/11/labs.mjs';
 export const source = {
   9: [...g9p01, ...g9p06, ...g9p11, ...g9p15, ...g9p21, ...g9p25, ...g9p31, ...g9plabs],
   8: [...g8p01, ...g8p06, ...g8p12, ...g8p19, ...g8p26, ...g8p32, ...g8plabs],
-  7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36, ...g7plabs],
+  7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36, ...g7plabs, ...g7checks],
   10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34, ...g10plabs, ...g10checks],
   11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27, ...g11p30, ...g11p35, ...g11p45, ...g11plabs, ...g11checks]
 };

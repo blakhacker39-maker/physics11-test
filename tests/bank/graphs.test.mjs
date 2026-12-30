@@ -108,6 +108,11 @@ sample('До предмета, см','До экрана, см','11-21-check-opti
 sample('Температура, К','Давление, кПа','10-6-check-volume-states');
 line('Время, мс','Поток, мВб','10-32-check-loop-intervals');
 sample('Температура, К','Длина столба, см','10-6-check-tube-samples');
+bars('Лента, №','Отметка, см','7-6-check-end-marks');
+bars('Наблюдение, №','Высота, мм','7-13-check-celsius-map');
+bars('Опыт, №','Высота воды, см','7-31-check-water-sensors');
+bars('Запуск, №','Работа, кДж','7-38-check-power-map');
+bars('Образец, №','Отсчёт, мл','7-20-check-displaced-samples');
 
 const data = records().filter(r=>r.graph);
 const key = r => r.family.slice(3).replace(/-v\d+$/u,'');
@@ -217,6 +222,12 @@ const linearSamples = g => constant(g.slice(1).map(([x,y])=>(y-g[0][1])/(x-g[0][
 const exponential = g => g.every(([,n])=>n>0)&&falling(g)&&
   linearSamples(g.map(([time,n])=>[time,Math.log2(n)]));
 const sampleTests = {
+  '7-38-check-power-map':g=>positiveCategories(g)&&g.length===4&&g.every(([n],i)=>n===i+1),
+  '7-20-check-displaced-samples':(g,form)=>positiveCategories(g)&&g.length===3&&new Set(g.map(p=>p[1])).size===2&&
+    g.every(([n,h],i)=>n===i+1&&h>(form==='A'?40:30)),
+  '7-31-check-water-sensors':(g,form)=>positiveCategories(g)&&g.length===4&&g.every(([n,h],i)=>n===i+1&&h>(form==='A'?20:15)),
+  '7-6-check-end-marks':(g,form)=>positiveCategories(g)&&g.length===3&&g.every(([n,h],i)=>n===i+1&&h>(form==='A'?3:4)),
+  '7-13-check-celsius-map':(g,form)=>positiveCategories(g)&&g.length===4&&g.filter(([,h])=>h<(form==='A'?12:15)).length===2,
   '10-6-check-tube-samples':(g,form)=>rising(g)&&constant(g.slice(0,2).map(([T,L])=>L/T))&&
     (form==='A'?constant(g.map(([T,L])=>L/T)):g[2][1]*g[0][0]>g[2][0]*g[0][1]),
   '10-6-check-volume-states':(g,form)=>form==='A'?
