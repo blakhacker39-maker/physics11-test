@@ -20,7 +20,10 @@ export default {
   'mirror-gap': calc('см',([s,d],_,f,q)=>2*(s+(q.includes('от зеркала')?d:-d))),
   'virtual-v2': choice(/прямое и равно|пересекаются продолжения|Расстояние от метки/,
     /выше нижнего|становится ближе к зеркалу|Линейная высота изображения остаётся/),
-  'parallel-motion': choice((s,[d],{v:[,x],q})=>x===d&&s.endsWith(q.includes('вверх')?'вверх':'вниз')),
+  'parallel-motion-v2': choice((s,[d],{v:[,start,end]})=>{
+    const sign=s.endsWith('вверх')?1:s.endsWith('вниз')?-1:0;
+    return start+sign*d===end;
+  }),
   'bend-v2': choice((s,_,{v:[,a,b]})=>s.startsWith(a>b?'меньше':'больше')&&s.endsWith(a>b?'медленнее':'быстрее')),
   'normal-entry': choice((s,_,{q})=>s.includes('сохранится')||s.endsWith(q.includes('из воздуха')?'уменьшится':'увеличится')),
   'measured-angles': choice((s,[z],{v:[x,y]})=>s.includes(x>y?'первая':'вторая')&&z+Math.max(x,y)===90),

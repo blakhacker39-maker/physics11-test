@@ -142,3 +142,20 @@ test('В расчётных вопросах нельзя угадать рез�
     assert.ok(!inputs.includes(Number(r.key)),r.id);
   }
 });
+
+test('Полный верный пункт из нескольких слов не повторён в самом вопросе', () => {
+  // Keep signs and word boundaries. A charge of −15 нКл is not the stated
+  // magnitude 15 нКл, and "3 Н влево" is not part of "13 Н влево".
+  const tokens=s=>s.normalize('NFC').toLowerCase().replaceAll('ё','е').replaceAll('-','−')
+    .match(/[+−]?\d+(?:,\d+)?|[\p{L}]+|[⁰¹²³⁴⁵⁶⁷⁸⁹°%]+/gu)??[];
+  const repeated=(question,label)=>{
+    const phrase=tokens(label);
+    return phrase.length>1 && (' '+tokens(question).join(' ')+' ').includes(' '+phrase.join(' ')+' ');
+  };
+  assert.ok(repeated('Метка сместилась на 12 см вверх. Как сдвинулось изображение?','На 12 см вверх'));
+  assert.ok(!repeated('Модуль заряда 15 нКл.','−15 нКл'));
+  assert.ok(!repeated('Действует сила 13 Н влево.','3 Н влево'));
+  for (const row of rows.filter(r=>r.o)) {
+    for (const i of [row.key].flat()) assert.ok(!repeated(row.q,row.o[i]),row.id);
+  }
+});
