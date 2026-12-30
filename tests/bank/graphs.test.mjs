@@ -113,6 +113,8 @@ bars('Наблюдение, №','Высота, мм','7-13-check-celsius-map');
 bars('Опыт, №','Высота воды, см','7-31-check-water-sensors');
 bars('Запуск, №','Работа, кДж','7-38-check-power-map');
 bars('Образец, №','Отсчёт, мл','7-20-check-displaced-samples');
+bars('Опыт, №','Ток, мА','8-26-check-second-branch');
+bars('Линза, №','До экрана, см','8-38-check-screen-map');
 
 const data = records().filter(r=>r.graph);
 const key = r => r.family.slice(3).replace(/-v\d+$/u,'');
@@ -222,6 +224,9 @@ const linearSamples = g => constant(g.slice(1).map(([x,y])=>(y-g[0][1])/(x-g[0][
 const exponential = g => g.every(([,n])=>n>0)&&falling(g)&&
   linearSamples(g.map(([time,n])=>[time,Math.log2(n)]));
 const sampleTests = {
+  '8-38-check-screen-map':(g,form)=>positiveCategories(g)&&g.length===4&&g.every(([n],i)=>i+1===n)&&
+    g.some(([,d])=>d===(form==='A'?20:24)),
+  '8-26-check-second-branch':(g,form)=>positiveCategories(g)&&g.length===4&&g.every(([n,I],i)=>n===i+1&&I<(form==='A'?500:600)),
   '7-38-check-power-map':g=>positiveCategories(g)&&g.length===4&&g.every(([n],i)=>n===i+1),
   '7-20-check-displaced-samples':(g,form)=>positiveCategories(g)&&g.length===3&&new Set(g.map(p=>p[1])).size===2&&
     g.every(([n,h],i)=>n===i+1&&h>(form==='A'?40:30)),

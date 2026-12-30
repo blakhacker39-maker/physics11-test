@@ -25,6 +25,7 @@ import g7p21 from './content/7/21-27-forces.mjs';
 import g7p28 from './content/7/28-35-pressure.mjs';
 import g7p36 from './content/7/36-42-energy.mjs';
 import g7plabs from './content/7/labs.mjs';
+import g8checks from './content/8/checks.mjs';
 import g8p01 from './content/8/01-05-transfer.mjs';
 import g8p06 from './content/8/06-11-thermal.mjs';
 import g8p12 from './content/8/12-18-field.mjs';
@@ -45,7 +46,7 @@ import g11plabs from './content/11/labs.mjs';
 
 export const source = {
   9: [...g9p01, ...g9p06, ...g9p11, ...g9p15, ...g9p21, ...g9p25, ...g9p31, ...g9plabs],
-  8: [...g8p01, ...g8p06, ...g8p12, ...g8p19, ...g8p26, ...g8p32, ...g8plabs],
+  8: [...g8p01, ...g8p06, ...g8p12, ...g8p19, ...g8p26, ...g8p32, ...g8plabs, ...g8checks],
   7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36, ...g7plabs, ...g7checks],
   10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34, ...g10plabs, ...g10checks],
   11: [...g11p01, ...g11p02, ...g11p07, ...g11p14, ...g11p24, ...g11p27, ...g11p30, ...g11p35, ...g11p45, ...g11plabs, ...g11checks]
