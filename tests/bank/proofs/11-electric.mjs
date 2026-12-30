@@ -1,6 +1,7 @@
 import { calc, choice, links, mapping, ranked, sequence, close } from '../oracle.mjs';
 
 export default {
+  'vacuum-arrival': choice(/^Придут одновременно, длина второй волны вдвое меньше$/, /^Придут одновременно, частота второго втрое больше$/),
   'lc-charge': calc('мкДж', ([c],g) => {
     const q = g.map(p=>p[1]);
     const peakVoltage = (Math.max(...q)-Math.min(...q))/(2*c);

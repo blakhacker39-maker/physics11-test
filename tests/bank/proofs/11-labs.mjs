@@ -1,6 +1,17 @@
 import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
 
 export default {
+  'practical-stiffness-order': ranked(([m,t],_,{v:[n]})=>m*1e-3*(2*Math.PI*n/t)**2),
+  'practical-scale-errors': mapping((l,r,_,[factor])=>{
+    const corrections = [
+      [/период записан вдвое больше|время двух циклов/, 1/2**2],
+      [/период записан вдвое меньше|половину периода/, 1/0.5**2],
+      [/полный промежуток|синус угла преломления/, 2],
+      [/синус угла падения|до экрана/, 0.5]
+    ];
+    const rule = corrections.find(([pattern])=>pattern.test(l));
+    return rule && rule[1]===(r.endsWith('меньше')?1/factor:factor);
+  }),
   'lab-pendulum-v2': calc('мс',([n,t,N,T])=>1000*Math.abs(t*N-T*n)/(n*N)),
   'lab-amplitude-v3': choice((s,_,{v:[a,t,x,b,u,y]})=>Math.max(t-x,u-y)<=Math.min(t+x,u+y)
     ? s.includes('интервалы перекрываются') : s.startsWith('Интервалы не пересекаются')),

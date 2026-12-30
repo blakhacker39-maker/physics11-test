@@ -1,6 +1,7 @@
 import { calc, choice, mapping, ranked, close } from '../oracle.mjs';
 
 export default {
+  'sound-path': choice(/^Стержень передаёт деформации/,/^Сигнала от вибратора не будет, путь в упругой среде прерван/),
   'spring-plot-v2': calc('рад/с', ([mass],g) => {
     const [x,f] = g.at(-1);
     return Math.sqrt(1e5*f/(mass*x));

@@ -1,6 +1,11 @@
 import { calc, choice, mapping, ranked, sequence, links, close } from '../oracle.mjs';
 
 export default {
+  'heat-comparison': choice((s,[delta],{v:[shared,x,y],q})=>{
+    const diff = q.includes('получили по') ? (shared-x)-(shared-y) : (x-shared)-(y-shared);
+    return delta===Math.abs(diff) && (diff>0 ? /^У первого.*меньшая часть/ : /^У второй.*дополнительное тепло/).test(s);
+  }),
+  'binding-sign': choice(/^Она меньше, так как энергия покоя связанной системы снизилась$/, /^Она больше, поскольку для разделения потребовалось передать энергию$/),
   neutrons: calc('нейтронов',([a,e])=>a-e),
   isotopes: choice((s,[a,y],{v:[z,n]})=>z===y&&a-y!==n&&s.includes('нейтронов')),
   'nucleon-map': mapping((l,r,[a,n],[z])=>z+n===a),

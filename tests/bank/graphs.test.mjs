@@ -96,6 +96,7 @@ line('Расстояние, м','Диаметр, мм','11-34-divergence');
 bars('Массовое число, ед.','Энергия связи, МэВ','11-37-specific');
 sample('Время, ч','Среднее число ядер, шт.','11-39-half-graph');
 sample('Время, ч','Остаток, млрд ядер','11-43-chapter-dose');
+bars('Столбец, №','Показатель k, ед.','11-45-intensity-scale');
 sample('m, кг','T², с²','11-2-lab-plot-k');
 
 const data = records().filter(r=>r.graph);
@@ -246,7 +247,8 @@ const sampleTests = {
     (y===100||(g[i-1]?.[1]===100&&g[i+1]?.[1]===100))),
   '11-37-specific':g=>positiveCategories(g)&&g.every(([A,E])=>E/A<9),
   '11-39-half-graph':exponential,
-  '11-43-chapter-dose':exponential
+  '11-43-chapter-dose':exponential,
+  '11-45-intensity-scale':g=>positiveCategories(g)&&g.map(p=>p[1]).sort((a,b)=>a-b).join(',')==='2,10,38'
 };
 
 test('Отдельные отсчёты и диаграммы согласованы с моделью, в том числе между крайними точками', () => {

@@ -1,6 +1,7 @@
 import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
 
 export default {
+  'spectrum-zero': calc('нм',([known,first,second])=>known+(second-first)),
   rare: calc('случаев',([n,k,base])=>base*k/n),
   nucleus: choice(/сосредоточен.*массивной/,/почти назад/),
   neutral: mapping((l,r,[n],[q],{v:[e]})=>r.startsWith('+')&&close(q,n*e)),

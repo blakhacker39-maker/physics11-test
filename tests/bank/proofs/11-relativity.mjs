@@ -1,6 +1,10 @@
-import { calc, choice, close, ranked } from '../oracle.mjs';
+import { calc, choice, close, ranked, mapping } from '../oracle.mjs';
 
 export default {
+  'length-systems': mapping((label,_,[given],[candidate],{v:[speed]})=>{
+    const [own,lab] = label.startsWith('Собственная') ? [given,candidate] : [candidate,given];
+    return lab<own && close(lab**2+(speed*own)**2,own**2);
+  }),
   'relative-speed': calc('м/с',([w],g)=>(g[2][1]-g[0][1])/(g[2][0]-g[0][0])-w),
   interferometer: choice(/различие времён.*не обнаружено/,/Положение полос/),
   'galileo-v2': choice(/^Промежуток времени|^Изменение вектора|^Длина вагона/,
