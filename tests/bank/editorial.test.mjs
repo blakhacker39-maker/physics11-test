@@ -40,3 +40,53 @@ test('После обмена редакторские ответы восста
     if (r.t === 'number') assert.equal(String(Number(clone.key)),clone.key,r.id);
   }
 });
+
+// Preserve signs, units, decimal values and order in sequences. The order in which
+// checkboxes or the rows in a matching task happen to be shown is immaterial.
+function response(row) {
+  const canonical = s => s.normalize('NFC').toLowerCase().replaceAll('ё','е')
+    .replace(/[−–—]/gu,'-').replace(/\s+/gu,' ').trim();
+  const text = correctText(row);
+  if (row.t === 'match')
+    return text.map(pair => JSON.stringify(pair.map(canonical))).sort();
+  if (row.t === 'multi') return text.map(canonical).sort();
+  if (row.t === 'order') return text.map(canonical);
+  return canonical(text);
+}
+
+test('В паре нельзя перенести полный ответ из A в B независимо от расположения элементов', () => {
+  const first = new Map(rows.filter(r => r.form === 'A').map(r => [r.family,r]));
+  for (const b of rows.filter(r => r.form === 'B')) {
+    const a = first.get(b.family);
+    assert.notDeepEqual(response(a),response(b),b.family);
+  }
+});
+
+test('Множественный выбор не раскрывает число верных пунктов формулировкой или размером списка', () => {
+  const sizes = new Map();
+  for (const r of rows.filter(r => r.t === 'multi')) {
+    const group = [r.grade,r.form,r.o.length].join('/');
+    if (!sizes.has(group)) sizes.set(group,new Set());
+    sizes.get(group).add(r.key.length);
+    assert.doesNotMatch(r.q,/(?:каки[ехм]+|выберите|найдите|отметьте|укажите) (?:ровно )?(?:дв[ае]|двух|три|тр[её]х|[23]) (?:верн|правильн|утвержд|наблюден|вариант|ответ|вывод|объяснен|признак)/iu,r.id);
+  }
+  for (const [group, counts] of sizes) {
+    assert.ok(counts.has(2) && counts.has(3), group);
+  }
+});
+
+test('Числовой ответ согласован с точностью, указанной в условии и в критериях', () => {
+  for (const r of rows.filter(r => r.t === 'number')) {
+    const precision = r.q.match(/округлите до (десятых|сотых|тысячных|целых)/iu);
+    const digits = {целых:0,десятых:1,сотых:2,тысячных:3};
+    assert.equal(r.places,precision ? digits[precision[1].toLowerCase()] : null,r.id);
+    assert.ok(r.criteria.includes('«'+r.unit+'»'),r.id);
+    if (r.places === null) {
+      assert.match(r.criteria,/точное/,r.id);
+    } else {
+      assert.ok(r.criteria.endsWith('— '+r.places+'.'),r.id);
+      const written=Number(r.key).toFixed(r.places).replace('.',',');
+      assert.ok(r.solution.includes(written+' '+r.unit),r.id);
+    }
+  }
+});
