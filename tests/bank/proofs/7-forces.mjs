@@ -30,5 +30,9 @@ export default {
   'suspended-sample': calc('г/см³',([weight,V,g])=>weight/(g*V)*1000),
   agents: links([[/Сила тяжести/,/Земля тянет/],[/^Вес/,/Груз тянет/],
     [/Сила упругости/,/Шнур тянет/],[/крепления/,/Крюк|Штатив/]]),
-  'traction-plot': calc('Н',([f,h,a,b],g)=>g[1][0]===a&&g[2][0]===b&&g[2][1]>g[1][1]?f+h:NaN)
+  'traction-plot-v2': calc('Н',([tow,back],g)=>{
+    const speed=g.at(-1)[1]/g.at(-1)[0];
+    if (speed<=0 || !g.every(([time,path])=>path===time*speed)) return NaN;
+    return tow-back;
+  })
 };

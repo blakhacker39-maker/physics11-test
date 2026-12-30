@@ -4,6 +4,12 @@ import { records } from '../../bank/index.mjs';
 import { correctText, exchange, question } from '../../bank/records.mjs';
 
 const rows = records();
+test('В текущем комплекте только одна редакция каждого семейства', () => {
+  const families=new Set(rows.map(r=>r.family));
+  const bases=new Set([...families].map(name=>name.replace(/-v\d+$/u,'')));
+  assert.equal(bases.size,families.size);
+});
+
 const normalize = text => text.toLowerCase().normalize('NFC').replaceAll('ё','е')
   .replace(/[+−-]?\d+(?:[,.]\d+)?/gu,' # ')
   .replace(/[^\p{L}#]+/gu,' ').trim();
@@ -22,6 +28,7 @@ test('Нет подсказки длиной единственного отве
     if (r.t === 'single') {
       const others = r.o.filter((_,i) => i !== r.key);
       assert.ok(r.o[r.key].length <= Math.max(...others.map(s=>s.length))*1.45, r.family+'/'+r.form);
+      assert.ok(r.o[r.key].length*1.45 >= Math.min(...others.map(s=>s.length)), r.family+'/'+r.form);
     }
     for (const s of [r.q, r.error, r.solution, r.step, r.skill,
       ...['o','left','right','items'].flatMap(k => r[k] ?? [])]) {
@@ -69,6 +76,7 @@ test('Множественный выбор не раскрывает число
     if (!sizes.has(group)) sizes.set(group,new Set());
     sizes.get(group).add(r.key.length);
     assert.doesNotMatch(r.q,/(?:каки[ехм]+|выберите|найдите|отметьте|укажите) (?:ровно )?(?:дв[ае]|двух|три|тр[её]х|[23]) (?:верн|правильн|утвержд|наблюден|вариант|ответ|вывод|объяснен|признак)/iu,r.id);
+    assert.doesNotMatch(r.q,/выберите все по (?:двум|тр[её]м) /iu,r.id);
   }
   for (const [group, counts] of sizes) {
     assert.ok(counts.has(2) && counts.has(3), group);

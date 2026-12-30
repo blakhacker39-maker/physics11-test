@@ -15,7 +15,7 @@ export default {
   'same-energy': calc('кг',([a,q,r])=>a*q/r),
   'fuel-meaning': choice((s,[x],{v:[m,q,w]})=>/^Остальные/.test(s)&&close(x+w,m*q)),
   'melt-duration': calc('мин',(_,g)=>{const [a,b]=plateau(g);return b-a;}),
-  'crystal-v2': choice((s,_,{g,v:[t]})=>{
+  'crystal-v3': choice((s,_,{g,v:[t]})=>{
     const [a,b]=plateau(g);
     return a<t&&t<b&&(g[0][1]>g.at(-1)[1]?s.startsWith('Жидкость и образовавшиеся'):s.includes('Часть вещества расплавилась'));
   }),

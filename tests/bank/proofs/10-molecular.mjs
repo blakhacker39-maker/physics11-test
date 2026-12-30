@@ -37,10 +37,10 @@ export default {
     a>=Math.cbrt(36*Math.PI*V*V) && options.map(numbers).every(([x,y])=>x!==v || y>=a)),
   saturated: calc('мг',([a,m,b])=>m+(b-a)*m/a),
   'phase-balance': choice((s,[n],{v:[k]})=>n===k&&/потоки равны/.test(s)),
-  vapour: choice((s,[p],{g})=>/^Давление насыщенного/.test(s)&&p===g[0][1]||
+  'vapour-v2': choice((s,[p],{g})=>/^Давление насыщенного/.test(s)&&p===g[0][1]||
     s.includes('последней точке пар ненасыщенный')&&g.at(-1)[1]<g[0][1]),
   humidity: calc('%',([,V,m,r])=>100*m/V/r),
-  dew: choice((s,[t],{g,v:[,d]})=>g.some(([x,y])=>x===t&&y===d)&&s.includes('сравняются')),
+  'dew-v2': choice((s,[t],{g,v:[,d]})=>g.some(([x,y])=>x===t&&y===d)&&s.includes('сравняется')),
   'wet-bulb': ranked(([t],_,{v:[dry]})=>-(dry-t)),
   'chapter-sample': calc('кПа',([n,V,e,,h])=>2*(e*1e-21)*(n*h*1e23)/(3*V)),
   'chapter-bath': calc('кПа',([a,p,b,k])=>p*(b+k)/a),

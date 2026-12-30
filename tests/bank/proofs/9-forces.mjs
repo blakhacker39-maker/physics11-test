@@ -1,7 +1,7 @@
 import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
 
 export default {
-  'force-free':choice((s,[u],{v:[v],q})=>u===v&&s.includes(q.includes('на юг')?'на юг':'на восток')),
+  'force-free-v2': choice((s,[u],{v:[v],q})=>u===v&&s.includes(q.includes('на юг')?'на юг':'на восток')),
   'reference-inertia':choice((s,_,{q})=>s.includes('остаётся нулевой')||
     (s.includes('шайба начинает двигаться')&&s.endsWith(q.includes('вперёд')?'назад':'влево'))),
   'equilibrant':calc('Н',([p,n])=>-(p-n)),

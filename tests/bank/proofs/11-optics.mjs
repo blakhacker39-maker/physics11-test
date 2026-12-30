@@ -5,7 +5,7 @@ const colour = nm => nm >= 630 && nm <= 770 ? 'красный' : nm > 570 && nm 
 const slope = g => (g.at(-1)[1]-g[0][1])/(g.at(-1)[0]-g[0][0]);
 
 export default {
-  'light-pulse': calc('ед.',(_,g)=>0.3*slope(g)),
+  'light-pulse-v2': calc('ед.',(_,g)=>0.3*slope(g)),
   interface: choice((s,[lambda],{v:[l,n]})=>close(lambda*n,l)&&/скорость уменьшилась при прежней частоте/.test(s)),
   delay: choice((s,[t],{v:[,d,v,ms]})=>/одинаковые интервалы/.test(s)||(/позже/.test(s)&&t*v===d*ms)),
   fringes: calc('мм',(_,g)=>slope(g)),

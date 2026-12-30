@@ -8,7 +8,7 @@ export default {
   }),
   'uniform-trace-v2': choice((s,a)=>a.slice(2).every((x,i)=>x-a[i+1]===a[1]-a[0])),
   'line-slope':calc('м/с',(_,[[t,x],[u,y]])=>(y-x)/(u-t)),
-  'velocity-rectangle':choice((s,[l,d],{g,v:[a,b]})=>d===g[0][1]*(b-a)&&l===Math.abs(d)),
+  'velocity-rectangle-v2': choice((s,[l,d],{g,v:[a,b]})=>d===g[0][1]*(b-a)&&l===Math.abs(d)),
   'meeting-criterion-v2': choice((s,[x],{v})=>s.includes('скоростей различны')||x===v[1]),
   'round-trip':calc('м/с',([d,a,b])=>2/(a/d+b/d)),
   'two-means':choice((s,[u,v],{v:[a,t,w,b,h]})=>close(u*(t+w+h),a+b)&&close(v*(t+w+h),a-b)),
