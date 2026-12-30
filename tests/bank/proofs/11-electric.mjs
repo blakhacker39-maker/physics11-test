@@ -44,5 +44,6 @@ export default {
   'chapter-scale': choice((s,[k],{v:[u,w],g:[[n,i],[m,j]]}) =>
     (s.includes('мощность в обоих') && i*u===j*w) || (k===i**2/j**2 && s.includes('нагрева'))),
   'chapter-impact': choice(/^Часть энергии получена без сжигания/),
-  'chapter-radiation': choice((s,ns,{v:[a,b,t,u]}) => a<b && t!==u && /ниже, но отдельно/.test(s))
+  'chapter-radiation-v2': choice((s,_,{v:[a,b],q})=>(a<b?s.includes('ниже'):s.includes('выше'))&&
+    s.includes('отдельно')&&(q.includes('длительность')||q.includes('Интенсивность второй')))
 };

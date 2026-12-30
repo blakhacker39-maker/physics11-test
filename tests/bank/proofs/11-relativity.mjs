@@ -3,12 +3,14 @@ import { calc, choice, close, ranked } from '../oracle.mjs';
 export default {
   'relative-speed': calc('м/с',([w],g)=>(g[2][1]-g[0][1])/(g[2][0]-g[0][0])-w),
   interferometer: choice(/различие времён.*не обнаружено/,/Положение полос/),
-  galileo: choice(/^Промежуток времени|^Изменение вектора скорости/),
+  'galileo-v2': choice(/^Промежуток времени|^Изменение вектора|^Длина вагона/,
+    /^Расстояние между|^Разность векторов|^Время от начала/),
   'proper-time': choice((s,[dt],{v:[r,t]})=>close(dt*dt+t*t*r*r,t*t)&&s.includes('в системе маяка')),
   contract: calc('м',([b,l])=>Math.sqrt(l*l-(b*l)**2)),
-  postulates: choice(/модуль равен c$/),
+  'postulates-v2': choice((s,_,{q})=>s.includes('проекция')?
+    s.endsWith(q.includes('назад')?'−c':'+c'):/одинаков|один и тот же/.test(s)),
   rest: calc('нг',([kJ,c])=>kJ*1000*1e12/(c*1e8)**2),
-  limit: choice(/Скорость меньше c.*уменьшаются/),
+  'limit-v2': choice(/Скорость меньше c.*уменьшаются/,/ниже c.*наклон.*уменьшается/),
   'heat-mass': ranked(([received,out])=>received-out),
   'chapter-signals': choice((s,[u],{v:[a,b]})=>s.endsWith(' и c')&&u-b===a),
   'chapter-clock': calc('мкс',([b,n,T])=>n*T/Math.sqrt((1-b)*(1+b))),

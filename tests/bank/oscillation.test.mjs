@@ -54,7 +54,7 @@ const proofs = {
       return q.graph.points.every(([t,x]) => close(start * Math.cos(omegaPi*Math.PI*t), x));
     });
   },
-  'read-law'(q) {
+  'read-law-v2'(q) {
     const [a,omegaPi] = data(q.q);
     const period = 2 / omegaPi;
     const truth = q.o.map((s,i) => {

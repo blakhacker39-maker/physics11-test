@@ -16,7 +16,7 @@ export default {
   diffract: choice((s,[n],{v:[a,b]})=>s.startsWith('Первые максимумы')||(/^Синус/.test(s)&&a*n===b)),
   reflection: calc('°',([x])=>180-2*x),
   'mirror-motion': choice((s,[d],{v:[x,a,b]})=>d===(b+(b-x))-(a+(a-x))&&/пополам/.test(s)),
-  'image-depth': choice((s,[x],{v:[d]})=>/^Высота/.test(s)||(/за зеркалом/.test(s)&&x===d)),
+  'image-depth-v2': choice((s,[x],{v:[d]})=>s.startsWith('Высота')||s.includes('за зеркалом')&&x===d||s.startsWith('Расстояние')&&x===2*d),
   focus: calc('см',([p,f])=>2*(p-f)),
   'mirror-map': mapping((l,r,[d],_,{v:[f]})=>{
     const F=l.startsWith('Вогнутое') ? f : -f;
@@ -25,10 +25,15 @@ export default {
       r.includes(image>0?'Перевёрнутое':'Прямое') &&
       r.includes(Math.abs(image)>d?'увеличенное':'уменьшенное');
   }),
-  ray: choice(/назад.*по нормали/),
+  'ray-v2': choice(/назад.*по нормали/, /продолжение за зеркалом пройдёт через фокус/),
   snell: calc('ед.',(_,g)=>1/slope(g)),
-  critical: choice((s,_,{v:[n,m,a,b]})=>a*n<m && b*n>m && /Только во втором.*больше предельного/.test(s)),
-  bend: choice((s,_,{v:[a,b]})=>a>b ? /^У второй|скорость света меньше/.test(s) : /^У первой|скорость света больше/.test(s)),
+  'critical-v2': choice((s,_,{v:[n,m,a,b]})=>{
+    const limit=m/n;
+    return a>limit&&b<limit?s.startsWith('Только в первом, угол превышает'):
+      b>limit&&a<limit&&s.startsWith('Только во втором, угол больше');
+  }),
+  'bend-v2': choice((s,[x,y],{v:[a,b]})=>s.startsWith('Если')?x===b&&y===a:
+    a>b ? /^У второй|скорость света меньше/.test(s) : /^У первой|скорость света больше/.test(s)),
   slab: calc('°',([x])=>90-x),
   prism: choice(/^Показатели для разных цветов различаются/,/^Вторая граница возвращает/),
   colors: mapping((l,r,_,[nm])=>colour(nm)===l.toLowerCase()),
