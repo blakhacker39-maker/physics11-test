@@ -1,6 +1,12 @@
-import { calc, choice, sequence } from '../oracle.mjs';
+import { calc, choice, sequence, mapping } from '../oracle.mjs';
 
 export default {
+  'expansion-map': mapping((_,r,[a,b],[gap],{q,v:[initial]})=>q.includes('укоротились')?gap-a-b===initial:gap+a+b===initial),
+  'neighbour-gap': calc('мм',([n,x,y])=>Math.abs(y/(n-1)-x/(n-1))),
+  'diffusion-times': calc('мин',(_,g,form,q)=>{
+    const other=q.includes('первом и третьем')?3:2;
+    return Math.abs(g.find(([n])=>n===other)[1]-g[0][1]);
+  }),
   'water-kit-v2': calc('шариков',([h,o])=>h+o-3*Math.min(Math.floor(h/2),o)),
   identity: choice(/^Сохранить.*состав/,/^Оставить.*состава/),
   discrete: choice(/очень много|распределиться/,/множество|разных пробах/),

@@ -1,5 +1,7 @@
-import { calc, choice, close } from '../oracle.mjs';
+import { calc, choice, close, mapping, ranked } from '../oracle.mjs';
 export default {
+  'practical-displacement-map': mapping((_,r,[n,final],[volume],{v:[start]})=>start+n*volume===final),
+  'practical-speed-order': ranked(([s,t])=>s/(100*t)),
   'lab-scale': calc('мм',([a,b,n,k])=>10*((n-k)*a+k*b)/n),
   'lab-limit': choice((s,[x],{v:[,,,n,m]})=>s.includes(n>m?'первой':'второй')&&x===5/Math.max(n,m)),
   'lab-ruler': calc('см',([L,k,a,b])=>L*k+b-a),

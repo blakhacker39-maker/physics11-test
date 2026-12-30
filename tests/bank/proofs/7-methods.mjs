@@ -1,6 +1,7 @@
 import { calc, choice, links, ranked, sequence } from '../oracle.mjs';
 
 export default {
+  'spare-length': calc('мм',(_,g)=>g.reduce((left,[i,x])=>left+(i===1?10:-10)*x,0)),
   'two-way': choice(/обнаружили.*движения/,/выявили.*колебания/),
   'research-question': choice(/звучание.*ударе/,/размер.*пятна/),
   neighbours: choice(/физики|математика/,/Физика|Математика/),

@@ -1,6 +1,8 @@
-import { calc, choice, ranked } from '../oracle.mjs';
+import { calc, choice, ranked, mapping } from '../oracle.mjs';
 
 export default {
+  'piston-map': mapping((l,r,[area],[force],{v:[original,load]})=>original*force===area*load),
+  'gas-control': calc('кПа',([a,b,c,d],_,form,q)=>q.includes('В жёстком сосуде')?b-a:c-d),
   feet: calc('кПа',([F,S],_,f,q)=>10*F/S/(q.includes('четырёх')?4:3)),
   'turn-block': choice((s,[k],{v:[a,b,c,d]})=>k===Math.max(a*b,c*d)/Math.min(a*b,c*d)
     &&s.includes(a*b<c*d?'уменьшится':'возрастёт')),

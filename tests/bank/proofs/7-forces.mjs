@@ -1,6 +1,12 @@
 import { calc, choice, links, mapping, ranked } from '../oracle.mjs';
 
 export default {
+  'spring-offset': choice((s,[f],{v:[n,step,display],q})=>{
+    const zero=n*step*(q.includes('отрицательных')?-1:1);
+    return Math.abs(f+zero-display)<1e-10;
+  }),
+  'support-share': calc('усл. ед.',([a,b,c,d,x,y,z])=>d+(a-x)+(b-y)+(c-z)),
+  'elastic-size': calc('мм',([loaded,free],_,form,q)=>(loaded-10*free)*(q.includes('растянута')?1:-1)),
   'force-description': choice(/Точки приложения/,/Направление действия/),
   'force-scale': calc('раз',([a,b])=>b*10/a),
   'force-effect-v2': choice(/стал двигаться быстрее|сплющился|начал двигаться вверх/,

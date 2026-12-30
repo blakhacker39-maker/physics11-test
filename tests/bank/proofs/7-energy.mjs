@@ -1,6 +1,15 @@
 import { calc, choice, mapping, ranked } from '../oracle.mjs';
 
 export default {
+  'level-change': choice(/^Прирост один и тот же.*подъём над столом одинаков$/, /^Они равны.*промежуток между полками один$/),
+  'power-claims': choice((s,_,{v:[a,b,c,d],q})=>{
+    const [x,t,y,u] = q.includes('двигатель') ? [a,b,c,d] : [b,a,d,c];
+    return x*u===y*t ? /^Нет, работа и время/.test(s) : x*u<y*t && /^Да, работа выросла/.test(s);
+  }),
+  'efficiency-loss': choice((s,_,{q,v:[shared,x,y]})=>{
+    const [u1,u2,l1,l2]=q.includes('подъёмника')?[shared,shared,x,y]:[x,y,shared,shared];
+    return u1*l2>u2*l1 ? /^У первого выше.*меньших затрат/.test(s) : /^У второго выше.*меньшую долю/.test(s);
+  }),
   along: calc('Дж',([F,a,b])=>(b-a)*F*1000),
   'sign-work-v2': choice((s,[n],{v:[x,F]})=>s.includes('равна нулю')||(/^Работа тяги/.test(s)?n===F*x:/^Работа трения/.test(s)&&n===-F*x)),
   'braking-work': calc('Дж',([x,F])=>-F*x/100),

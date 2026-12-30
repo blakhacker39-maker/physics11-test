@@ -18,6 +18,8 @@ const line = (...args) => expect('line',...args);
 const sample = (...args) => expect('points',...args);
 const bars = (...args) => expect('bars',...args);
 
+bars('Столбец, №','Длина, см','7-6-spare-length');
+bars('Опыт, №','Время, мин','7-9-diffusion-times');
 line('Время, с','Путь, м','7-17-path-plot 7-17-slope 7-18-route-plot 7-14-platform-plot 7-27-traction-plot');
 line('Время, с','Скорость, м/с','7-17-speed-plot 7-17-plot-links');
 line('Объём, см³','Масса, г','7-20-density-plot');
@@ -206,6 +208,9 @@ const linearSamples = g => constant(g.slice(1).map(([x,y])=>(y-g[0][1])/(x-g[0][
 const exponential = g => g.every(([,n])=>n>0)&&falling(g)&&
   linearSamples(g.map(([time,n])=>[time,Math.log2(n)]));
 const sampleTests = {
+  '7-6-spare-length':g=>positiveCategories(g)&&g[0][1]>g[1][1]+g[2][1],
+  '7-9-diffusion-times':(g,form)=>positiveCategories(g)&&(form==='A'
+    ? g[1][1]<g[2][1] && g[2][1]<g[0][1] : rising(g)),
   '7-27-friction-data':rising,
   '7-29-gas-trend':isothermal,
   '7-42-exchange-energy':g=>falling(g)&&g.at(-1)[1]===0,
