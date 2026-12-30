@@ -6,7 +6,7 @@ export default {
     const peakVoltage = (Math.max(...q)-Math.min(...q))/(2*c);
     return c*peakVoltage**2/2;
   }),
-  tuning: ranked(([l,c]) => 2*Math.PI*Math.sqrt(l*1e-3*c*1e-6)),
+  'tuning-v2': ranked(([l,c]) => 2*Math.PI*Math.sqrt(l*1e-3*c*1e-6)),
   'lc-state': choice(/за счёт самоиндукции/, /Вся энергия сосредоточена в магнитном поле/),
   heating: calc('Вт', ([r],g) => {
     const rms = (Math.max(...g.map(p=>p[1]))-Math.min(...g.map(p=>p[1])))/Math.sqrt(8);
@@ -27,7 +27,7 @@ export default {
   }),
   site: links([[/Угольная/,/сгорания/],[/^ГЭС/,/затапливаемых/],[/^Ветро/,/штиля/],[/^АЭС/,/радиоактивными/]],
     [[/мазуте/,/дымовых/],[/Речная/,/земель/],[/Солнечная/,/света/],[/Атомная/,/радиоактивных/]]),
-  resource: choice(/^Приливная станция/,/^Геотермальная установка/),
+  'resource-v2': choice(/^Приливная станция/,/^Геотермальная установка/),
   'radar-delta': calc('км', ([t1,t2]) => (t2*1e-6*3e8/2 - t1*1e-6*3e8/2)/1e3),
   spectrum: sequence([/Рентген/,/Фиолет/,/Инфра/,/Метровые/],[/Гамма/,/Ультра/,/Красный/,/Радио/]),
   'radio-graph': calc('МГц', ([step,c],g) => {

@@ -5,11 +5,15 @@ const colour = nm => nm >= 630 && nm <= 770 ? 'красный' : nm > 570 && nm 
 const slope = g => (g.at(-1)[1]-g[0][1])/(g.at(-1)[0]-g[0][0]);
 
 export default {
-  'light-pulse-v2': calc('ед.',(_,g)=>0.3*slope(g)),
+  'light-pulse-v3': calc('ед.',(_,g)=>0.3*slope(g)),
   interface: choice((s,[lambda],{v:[l,n]})=>close(lambda*n,l)&&/скорость уменьшилась при прежней частоте/.test(s)),
   delay: choice((s,[t],{v:[,d,v,ms]})=>/одинаковые интервалы/.test(s)||(/позже/.test(s)&&t*v===d*ms)),
   fringes: calc('мм',(_,g)=>slope(g)),
-  paths: choice((s,[m],{v:[l,d]})=>m*l===2*d && (m%2 ? /^Минимум/ : /^Максимум/).test(s)),
+  'paths-v2': choice((s,[m],{v:[l,d]})=>{
+    const path = m*l/(s.endsWith('полуволн') ? 2 : 1);
+    const inPhase = Number.isInteger(d/l);
+    return path===d && (inPhase ? /^Максимум/ : /^Минимум/).test(s);
+  }),
   'optical-path': ranked(([s,n])=>s*n),
   grating: calc('нм',([d],g)=>d*1e3*slope(g)),
   'last-beam': choice((s,[m],{v:[d,l]})=>m*l<d&&(m+1)*l>=d&&s.includes('параллелен')),

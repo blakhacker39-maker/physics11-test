@@ -20,7 +20,7 @@ export default {
     return false;
   }),
   'energy-rate-v2': calc('Гц',([a,b,t])=>1/(2*t/(b-a))),
-  'sample-peak': choice((s,[n],{g}) => n === [...g].sort((a,b)=>b[1]-a[1])[0][0] && /между точками/.test(s)),
+  'sample-peak-v2': choice((s,[n],{g}) => n === [...g].sort((a,b)=>b[1]-a[1])[0][0] && /между точками/.test(s)),
   road: calc('Гц', ([v,d]) => 1000*v/(3600*d)),
   drive: choice((s,[f],{v}) => (f===v[1] && /установления/.test(s)) || /амплитуда свободного движения убывает/.test(s)),
   snapshot: calc('м/с', ([nu],g) => nu*(g.at(-1)[0]-g[2][0])/100),

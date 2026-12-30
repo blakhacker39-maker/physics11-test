@@ -2,12 +2,13 @@
 import { parseArgs } from 'node:util';
 import { records, select } from './index.mjs';
 import { exchange, question } from './records.mjs';
+import { originalScope, setName } from './sets/11-01-15.mjs';
 
 const { values: v, positionals: [type, ...extra], tokens } = parseArgs({
   allowPositionals: true, strict: true, tokens: true,
   options: {
     grade: { type: 'string' }, p: { type: 'string' }, chapter: { type: 'string' },
-    lab: { type: 'string' }, labs: { type: 'boolean' },
+    lab: { type: 'string' }, labs: { type: 'boolean' }, set: { type: 'string' },
     form: { type: 'string' }, optional: { type: 'boolean' }, check: { type: 'boolean' }
   }
 });
@@ -19,15 +20,18 @@ for (const k of ['grade','chapter','p','lab']) {
 }
 if (!['student', 'review', 'editor'].includes(type) || extra.length)
   throw new Error('Choose student, review or editor.');
-if (type === 'student' && (!v.grade || !['A','B'].includes(v.form) || !(v.p || v.chapter || v.lab)))
-  throw new Error('Student export requires --grade, --p, --chapter or --lab, and --form A or B.');
-if (type !== 'student' && v.form) throw new Error('Editorial exports require both forms.');
+const fixed = v.set !== undefined;
+if (fixed && (v.set !== setName || flags.some(k => !['set','form'].includes(k))))
+  throw new Error('Choose --set ' + setName + ' without other selection filters.');
+if (type === 'student' && (!['A','B'].includes(v.form) || (!fixed && !(v.grade && (v.p || v.chapter || v.lab)))))
+  throw new Error('Student export requires a selection and --form A or B.');
+if (type !== 'student' && v.form !== undefined) throw new Error('Editorial exports require both forms.');
 if ((v.p || v.chapter || v.lab) && !v.grade) throw new Error('Supply --grade.');
 if (v.lab && v.labs) throw new Error('Choose --lab N or --labs.');
 if ((v.lab || v.labs) && (v.p || v.optional || v.check))
   throw new Error('Keep practicals separate from sections and chapter checks.');
 if (v.check && (v.p || v.optional)) throw new Error('Chapter checks cannot select a paragraph or optional material.');
-const chosen = select(records(), {
+const chosen = fixed ? originalScope(records(), v.form) : select(records(), {
   grade: v.grade === undefined ? undefined : Number(v.grade),
   chapter: v.chapter === undefined ? undefined : Number(v.chapter),
   p: v.p === undefined ? undefined : Number(v.p),
