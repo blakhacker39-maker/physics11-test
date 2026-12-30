@@ -4,7 +4,8 @@ export default {
   current: choice(/общее направленное/,/встречных направлениях/),
   generators: links([[/панель|фотоэлемент/,/излучения/],[/Генератор/,/механическая/],
     [/Гальванический|аккумулятор/,/химических/],[/Термопара/,/теплового/]]),
-  maintain: choice(/поддерживает разделение|превращается в электрическую/),
+  'maintain-v2': choice(/поддерживает разделение|превращается в электрическую|поддерживать направленное движение/,
+    /преобразует механическую|поддерживается разделение|нет источника для длительного тока/),
   transport: calc('Кл',([mA,minutes])=>mA*minutes*60/1000),
   direction: choice((s,_,{q})=>s.endsWith((q.includes('идёт вправо')===s.startsWith('Положительные'))?'вправо':'влево')),
   'charge-time': calc('А',([a,b],g)=>(g.at(-1)[1]-g[0][1])/(b-a)),
@@ -27,6 +28,10 @@ export default {
   }),
   'parallel-inverse': calc('Ом',([u,i,j])=>u/(i-j)),
   'parallel-equivalent': choice((s,[r],{v:[a,b]})=>close(1/r,1/a+1/b)&&s.includes('обратные')),
-  'parallel-remove': choice((s,[n],{v:[a,b,U]})=>s.startsWith('Ток в первом')?n*a===U:/^Полный ток уменьшится/.test(s)&&n*b===U),
+  'parallel-remove-v2': choice((s,[n],{v:[a,b,U]})=>{
+    if (s.startsWith('Ток в первом')) return close(n*a,U);
+    if (s.startsWith('Сопротивление участка')) return n===a;
+    return s.startsWith('Полный ток уменьшится')&&close(n*b,U);
+  }),
   'parallel-graph': calc('А',([R,U],g)=>g.find(([u])=>u===U)[1]-U/R)
 };

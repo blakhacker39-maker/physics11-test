@@ -8,24 +8,30 @@ export default {
     const b=(q.includes('У А заряд положительный')?1:-1)*same(first);
     return s===polarity(b)+' и '+polarity(b*same(second));
   }),
-  'both-charged': choice(/порознь.*новой нейтральной/),
+  'both-charged-v2': choice(/порознь.*новой нейтральной/,/этот опыт не различает/),
   repel: choice((s,_,{q})=>s.endsWith(polarity((q.includes('положительно')?1:-1)*(s.startsWith('Её')?1:-1)))),
   bridge: choice(/Сплошным.*зачищенными/),
-  'hold-charge': choice(/сухую пластмассовую|сухую стеклянную/),
+  'hold-charge-v2': choice(/сухую пластмассовую|сухую стеклянную|сухой шёлковой/,
+    /медным проводом|солёной водой|босиком на влажном/),
   material: choice(/Обычно воздух.*при грозовом/,/плёнка может дать путь/),
   'induced-sides': choice((s,_,{q})=>{
     const source=q.includes('положительным')?1:-1;
     return s==='Ближний '+polarity(-source)+', дальний '+polarity(source);
   }),
   'induced-order': sequence([/^Поднести/,/^Разомкнуть/,/^Отдалить/,/^Восстановить/]),
-  'induction-return': choice(/были противоположны|снова нейтральны/),
+  'induction-return-v2': choice((s,_,{q})=>{
+    if (s.startsWith('Пока предмет рядом')) return q.includes('К левой')?
+      s.includes('левая сфера заряжена отрицательно'):s.includes('правая сфера заряжена положительно');
+    return /снова нейтральны|до нейтральности сфер/.test(s);
+  }),
   discreteness: choice((s,[n],{q})=>Number.isInteger(n)&&Math.sign(n)===(q.includes('получило')?-1:1)),
   'electron-count': calc('электронов',([q,,e])=>-q*1e-17/(e*1e-19)),
   separation: choice((s,[v],{q,v:[m]})=>v===(q.includes('со второй')?m:-m)),
   neutrality: calc('e',([p,,e])=>p-e),
   'ion-map': mapping((l,r,[p,e],[z])=>p-e===z),
-  'electron-shell': choice((s,[x],{q,v:[p]})=>{
+  'electron-shell-v2': choice((s,[x],{q,v:[p]})=>{
     const z=q.includes('отдал')?1:-1;
+    if (s.startsWith('При изменении')) return s.includes('заряд ядра не изменился');
     return s.startsWith('Электронов') ? x===p-z : s.startsWith('Ион')&&s.includes(z>0?'положительным':'отрицательным');
   }),
   field: choice(/отклонение.*разрядили/),
