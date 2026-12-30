@@ -16,7 +16,13 @@ export default {
   'galileo':choice(/одинаковых внутренних условиях|Законы механики одинаковы/),
   'loaded-length':calc('Н/м',([a,b,F])=>F*100/(b-a)),
   'signed-hooke':mapping((l,r,[x],[F],{v:[k]})=>100*F+k*x===0),
-  'elasticity-range':choice((s,_,{v:[f,F,x,y,r]})=>s.startsWith('Первые')?f*y===F*x:/есть остаточная/.test(s)&&r>0),
+  'elasticity-range-v2': choice((s,[k],{v:[f,F,x,y,r]})=>{
+    if (s.includes('Н/м')) return k*x===1000*f;
+    if (s.startsWith('Первые')||s.startsWith('В обоих случаях')) return f*y===F*x;
+    if (s.startsWith('Одно значение')) return f*y!==F*x;
+    if (s.includes('есть остаточная')) return r>0;
+    return s.includes('остаточного удлинения нет')&&r===undefined;
+  }),
   'static-limit':choice((s,[x],{v:[limit,f]})=>f<limit&&x===f&&s.includes('влево')),
   'sliding-after-load':calc('Н',([n,f,N])=>N*f/n),
   'relative-drag':choice((s,[v],{v:[u,w]})=>s.includes('влево со скоростью')?v===u-w:s.endsWith('направлено вправо')&&u>w)

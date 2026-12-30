@@ -6,13 +6,24 @@ export default {
     const v=s.includes('− ')?-u:u;
     return x===x0&&v===(q.includes('против')?-speed:speed);
   }),
-  'uniform-trace':choice((s,a)=>a.slice(2).every((x,i)=>x-a[i+1]===a[1]-a[0])),
+  'uniform-trace-v2': choice((s,a)=>a.slice(2).every((x,i)=>x-a[i+1]===a[1]-a[0])),
   'line-slope':calc('м/с',(_,[[t,x],[u,y]])=>(y-x)/(u-t)),
   'velocity-rectangle':choice((s,[l,d],{g,v:[a,b]})=>d===g[0][1]*(b-a)&&l===Math.abs(d)),
-  'meeting-criterion':choice((s,[x],{v})=>s.includes('скоростей различны')||x===v[1]),
+  'meeting-criterion-v2': choice((s,[x],{v})=>s.includes('скоростей различны')||x===v[1]),
   'round-trip':calc('м/с',([d,a,b])=>2/(a/d+b/d)),
   'two-means':choice((s,[u,v],{v:[a,t,w,b,h]})=>close(u*(t+w+h),a+b)&&close(v*(t+w+h),a-b)),
-  'speed-reader':choice((s,[t,v],{g})=>s.includes('в начале и конце')?g[0][1]===g.at(-1)[1]:g.some(([x,y])=>x===t&&v===y)),
+  'speed-reader-v2': choice((s,[t,v],{g})=>{
+    if (s.includes('в начале и конце')) return g[0][1]===g.at(-1)[1];
+    if (s.startsWith('От ')){
+      const part=g.filter(([a])=>a>=t&&a<=v);
+      return part.length>=2&&part.slice(1).every(([,b],i)=>s.includes('убывает')?b<part[i][1]:b>part[i][1]);
+    }
+    if (s.startsWith('Средняя')){
+      const d=g.slice(1).reduce((sum,[x,y],i)=>sum+(x-g[i][0])*(y+g[i][1])/2,0);
+      return d===t*(g.at(-1)[0]-g[0][0]);
+    }
+    return g.some(([x,y])=>x===t&&v===y);
+  }),
   'walkway':calc('м/с',([u,v])=>v-u),
   'cross-current':choice((s,[v],{v:[a,b]})=>s.includes('вниз')&&v*v===a*a+b*b),
   'carriage-match':mapping((l,r,[x],[y],{v:[w]})=>y-x===w),

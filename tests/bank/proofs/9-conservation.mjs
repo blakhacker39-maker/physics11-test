@@ -3,16 +3,18 @@ import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle
 export default {
   'rebound':calc('Н·с',([m,u,v])=>-(v+u)*m/1000),
   'impact-time':mapping((l,r,[F],[p],{v:[t]})=>close(1000*p,F*t)),
-  'system-boundary':choice((s,[p],{v:[m,u,M,w]})=>s.includes('друг с другом')||
+  'system-boundary-v2': choice((s,[p],{v:[m,u,M,w]})=>s.includes('друг с другом')||
     (p===m*u-M*w&&s.includes('вправо'))),
   'coupling':calc('м/с',([a,u,b,v])=>u-b*(v+u)/(a+b)),
   'separation':choice((s,[w],{v:[m,v,M]})=>s.startsWith('Вправо')&&M*w===m*v),
-  'isolation':choice(/всё время направлены вертикально|импульс внешних сил меньше допуска/),
+  'isolation-v2': choice(/всё время направлены вертикально|внешних сил меньше допуска|только две равные по модулю/,
+    /только силы взаимодействия|противоположные импульсы|меньше установленной погрешности/),
   'oblique-work':calc('Дж',([s,F,angle])=>F*s*Math.cos(angle*Math.PI/180)),
   'power-speed':calc('кВт',([v,F])=>F*v/3600),
-  'perpendicular-work':choice(/тяжести|Нормальная/),
+  'perpendicular-work-v2': choice(/тяжести|Нормальная/,/тяжести|трения скольжения/),
   'elastic-change':calc('Дж',([k,a,b])=>k*(a+b)*(b-a)/20000),
-  'zero-level':choice((s,[Q],{v:[m,H,h,g]})=>Q===m*g*h&&s.startsWith('Обе энергии уменьшатся')),
+  'zero-level-v2': choice((s,[Q],{v:[m,H,h,g],q})=>Q===m*g*h&&
+    s.startsWith(q.includes('ниже пола')?'Обе энергии возрастут':'Обе энергии уменьшатся')),
   'gravity-work':ranked(([a,b])=>a-b),
   'kinetic-work':calc('Дж',([m,u,v])=>m*(u+v)*(v-u)/2000),
   'kinetic-scaling':mapping((l,r,ns,[y])=>{
@@ -27,6 +29,9 @@ export default {
   'loss-coupling':calc('Дж',([m,v,M])=>v**2/(2*(1/m+1/M))),
   'lifting-power':calc('Вт',([t,m,h,Q,g])=>(m*g*h+Q)/t),
   'spring-cart':choice((s,[A,v],{v:[m,x,k]})=>close(2*A,m*v*v)&&close(A*20000,k*x*x)),
-  'longer-cushion':choice((s,[x],{v:[m,v]})=>s.startsWith('Работа')?2*x===-m*v*v:
-    s.startsWith('Модуль импульса')&&x===m*v)
+  'longer-cushion-v2': choice((s,[x],{v:[m,v,k]})=>{
+    if (s.startsWith('Работа')) return 2*x===-m*v*v;
+    if (s.startsWith('Модуль средней')) return x===k&&s.includes('меньше');
+    return s.startsWith('Модуль импульса силы в обоих')&&x===m*v;
+  })
 };

@@ -2,7 +2,7 @@ import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle
 
 export default {
   'model-scale':choice(/на карте его маршрут/,/положение с точностью/),
-  'translation':choice(/Кабина|платформа лифта/,/Держатель|Ящик скользит/),
+  'translation-v2': choice(/Кабина|платформа лифта|Сани перемещаются/,/Держатель|Ящик скользит|Книга на ленте/),
   'rigid-test':choice((s,[d],{v:[a,b,t]})=>s.startsWith('Нет')&&d===Math.abs(a-b)&&d>2*t),
   'frame-parts':links([[/Площадка|Вагон/,/Тело отсчёта/],[/Оси|Размеченные/,/Система координат/],
     [/Секундомер|Часы/,/Измеритель времени/],[/Шайба|Шарик/,/Изучаемое тело/]]),
@@ -18,6 +18,6 @@ export default {
     const dist=([x,y],[X,Y])=>Math.hypot(x-X,y-Y);
     return g.slice(1).reduce((s,p,i)=>s+dist(p,g[i]),0)-dist(g[0],g.at(-1));
   }),
-  'same-endpoint':choice((s,[x],{v:[d]})=>s.includes('перемещения у них одинаковы')||(x===d&&s.includes('не менее'))),
+  'same-endpoint-v2': choice((s,[x],{v:[d]})=>s.includes('перемещения у них одинаковы')||(x===d&&s.includes('не менее'))),
   'route-constraints':calc('м',([s,d])=>s-(s+d)/2)
 };
