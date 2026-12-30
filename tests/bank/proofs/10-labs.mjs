@@ -1,0 +1,19 @@
+import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
+
+export default {
+  'lab-isothermal':calc('см',([L,p,h,r,g])=>L/(1+p*1000/(r*g*h/100))),
+  'lab-thermal-equilibrium':choice((s,_,{v:[a,l,b,d]})=>s.includes('равновесия с водой')||
+    s.startsWith('Произведения')&&a*l===b*d),
+  'lab-isobaric':calc('см',([L,a,b,c])=>L*(a-b)/(a+c)),
+  'lab-pressure-control':choice((s,_,{q})=>q.includes('ниже')?s.includes('больше начального'):s.includes('меньше начального')),
+  'lab-humidity':calc('г/м³',([hot,cold,r],g)=>r*g.find(([d])=>d===hot-cold)[1]/100,2),
+  'lab-wick':choice(/нет нужного испарительного охлаждения/),
+  'lab-open-voltage':calc('В',(_,[[a,U],,[b,V]])=>(b*U-a*V)/(b-a)),
+  'lab-source-test':choice((s,[i,u],{v:[a,U,b,V]})=>close((u-U)*(b-a),(V-U)*(i-a))),
+  'practical-process':choice((s,_,{v:[p,l,P,L,t,x,T,X]})=>{
+    const isoT=p*l===P*L, isoP=x*T===t*X;
+    return isoT!==isoP&&s.startsWith('Только')&&s.includes(isoT?'температурой':'давлением');
+  }),
+  'practical-humidity':calc('г/м³',([a,A,b,B])=>(B*b-A*a)/100),
+  'practical-load':calc('В',([e,i,u,I])=>u-(I-i)*(e-u)/i)
+};
