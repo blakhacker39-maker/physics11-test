@@ -89,3 +89,11 @@ test('main 51ee712 · расчёт и единицы всех 14 числовы�
     assert.ok(createHash('sha256').update(input, 'utf8').digest('hex') === q.h, 'id ' + q.id);
   }
 });
+
+test('Условия из 90 исходных записей не попали в новый банк после замены чисел', async () => {
+  const { records } = await import('../../bank/index.mjs');
+  const pattern = s => normal(s).replace(/[−+-]?\d+(?:[.,]\d+)?/gu,' # ')
+    .replace(/[^\p{L}#]+/gu,' ').trim();
+  const old = new Set(questions.map(q=>pattern(q.q)));
+  for (const r of records()) assert.ok(!old.has(pattern(r.q)),r.family);
+});

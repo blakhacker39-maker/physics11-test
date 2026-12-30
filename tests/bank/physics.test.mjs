@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { replay } from './replay.mjs';
 import { records } from '../../bank/index.mjs';
 import { readdirSync } from 'node:fs';
 
@@ -40,3 +41,10 @@ for (const grade of new Set(rows.map(r => r.grade))) {
     assert.ok(!problems.length,problems.join('\n'));
   });
 }
+
+test('Повторное решение через JSON после перестановок, отклонение других ответов и единиц', () => {
+  const result = replay(rows,r=>cases.get(nameOf(r)));
+  assert.equal(result.numbers,rows.filter(r=>r.t==='number').length);
+  assert.ok(result.shuffled > 0 && result.rejected > rows.length);
+  console.log('Повторная проверка, кроме первого комплекта',result);
+});

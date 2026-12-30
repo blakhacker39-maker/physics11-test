@@ -3,14 +3,20 @@ import { parseArgs } from 'node:util';
 import { records, select } from './index.mjs';
 import { exchange, question } from './records.mjs';
 
-const { values: v, positionals: [type, ...extra] } = parseArgs({
-  allowPositionals: true, strict: true,
+const { values: v, positionals: [type, ...extra], tokens } = parseArgs({
+  allowPositionals: true, strict: true, tokens: true,
   options: {
     grade: { type: 'string' }, p: { type: 'string' }, chapter: { type: 'string' },
     lab: { type: 'string' }, labs: { type: 'boolean' },
     form: { type: 'string' }, optional: { type: 'boolean' }, check: { type: 'boolean' }
   }
 });
+const flags = tokens.filter(t => t.kind === 'option').map(t=>t.name);
+if (new Set(flags).size !== flags.length) throw new Error('Repeated option.');
+for (const k of ['grade','chapter','p','lab']) {
+  if (v[k] !== undefined && !/^[1-9]\d*$/.test(v[k]))
+    throw new Error('Expected a positive integer for --'+k+'.');
+}
 if (!['student', 'review', 'editor'].includes(type) || extra.length)
   throw new Error('Choose student, review or editor.');
 if (type === 'student' && (!v.grade || !['A','B'].includes(v.form) || !(v.p || v.chapter || v.lab)))

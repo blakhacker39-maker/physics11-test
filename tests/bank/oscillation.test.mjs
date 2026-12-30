@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { replay } from './replay.mjs';
 import { records, select } from '../../bank/index.mjs';
 
 const exercises = select(records(), {grade:11,p:1});
@@ -116,4 +117,11 @@ test('§ 1 · обнаружение ошибки в ключе каждого �
       Array.isArray(r.key) ? [...r.key].reverse() : (r.key + 1) % r.o.length;
     assert.throws(() => proofs[r.family.replace(/^a4-11-1-/, '')]({...r,key}), assert.AssertionError);
   }
+});
+
+test('§ 1 · повторное решение всех перестановок из JSON и проверка альтернативных ответов', () => {
+  const result = replay(exercises,r=>proofs[r.family.replace(/^a4-11-1-/,'')]);
+  assert.equal(result.numbers,6);
+  assert.equal(result.shuffled,1872);
+  console.log('Повторная проверка первого комплекта',result);
 });

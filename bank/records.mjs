@@ -60,7 +60,10 @@ export function expand(grade, familySpec) {
   const { p, name, skill, step, error, difficulty, mode = 'section', labs, lab } = familySpec;
   const location = locate(grade, p);
   const family = ['a4', grade, p, name].join('-');
-  let related = familySpec.related ?? [];
+  let related = familySpec.related === undefined ? [] : familySpec.related;
+  if (!Number.isInteger(grade) || !['section','chapter','lab'].includes(mode) ||
+      !Array.isArray(related) || new Set([p,...related]).size !== related.length+1 ||
+      (mode !== 'chapter' && related.length)) throw new Error('Invalid scope: ' + family);
   if (mode === 'lab' || labs !== undefined) {
     const block = books[grade].practical;
     const refs = mode === 'lab' ? [lab] : labs;
@@ -79,7 +82,6 @@ export function expand(grade, familySpec) {
       location.topicPage = block.labs[lab-1].page;
       location.labTitle = block.labs[lab-1].title;
     } else {
-      location.labs = [...refs];
       location.topicPage = block.page;
     }
     related = [...new Set(mapped)].filter(n => n !== p);
@@ -94,26 +96,63 @@ export function expand(grade, familySpec) {
     const item = familySpec[form];
     const id = 'a4-' + grade + '-' + p + '-' + tag(family).slice(0, 12) + '-' + form;
     return {
-      id, ...location, family, form, mode, related, skill, difficulty,
+      id, ...location, ...(labs ? { labs:[...labs] } : {}), family, form, mode,
+      related:[...related], skill, difficulty,
       role: familySpec.role ?? taskRole(item, mode), t: item.t, q: item.q,
-      ...(item.graph ? { graph: item.graph } : {}), ...answers(item, id),
+      ...(item.graph ? { graph: structuredClone(item.graph) } : {}), ...answers(item, id),
       criteria: criteria(item), solution: item.solution, step: item.step ?? step, error: item.error ?? error
     };
   });
 }
 
-// Public projections must stay closed to future fields, including nested graph data.
+function checkRelease(row) {
+  if (!['verified','optional'].includes(row.status)) throw new Error('Unverified question: ' + row.id);
+  const location = locate(row.grade,row.p);
+  if (location.status !== row.status || location.book !== row.book || location.page !== row.page ||
+      !['section','chapter','lab'].includes(row.mode) || (row.status === 'optional' && row.mode !== 'section') ||
+      !Array.isArray(row.related) || (row.related.length && row.mode !== 'chapter') ||
+      row.related.some(p => {
+        const link = locate(row.grade,p);
+        return link.status !== 'verified' || (!row.labs && link.chapter !== location.chapter);
+      }))
+    throw new Error('Question does not match edition or scope: ' + row.id);
+}
+
+// Project by format. A nested object in a label must never carry an answer or a
+// comment into the student JSON. Copy only the two finite coordinates of a point.
+const publicLists = {single:['o'],multi:['o'],order:['items'],match:['left','right'],number:[]};
+const isLabel = value => typeof value === 'string' && value.trim().length > 0;
+function graphData(graph) {
+  const { x,y,kind,points } = graph;
+  if (!isLabel(x) || !isLabel(y) || !['line','points','bars'].includes(kind) ||
+      !Array.isArray(points) || points.length < 2)
+    throw new TypeError('Invalid graph');
+  return {x,y,kind,points:Array.from(points,pt=>{
+    if (!Array.isArray(pt) || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1]))
+      throw new TypeError('Invalid graph point');
+    return [pt[0],pt[1]];
+  })};
+}
+
 export function question(row) {
-  if (row.status === 'hold') throw new Error('Unverified question: ' + row.id);
+  checkRelease(row);
   const { id, grade, book, p, t, q, graph } = row;
+  if (![id,book,t,q].every(isLabel) || !Number.isInteger(grade) || !Object.hasOwn(publicLists,t))
+    throw new TypeError('Invalid question');
   const out = { id, grade, book, p, t, q };
-  for (const name of ['o', 'left', 'right', 'items', 'unit']) {
-    if (Object.hasOwn(row, name)) out[name] = structuredClone(row[name]);
+  for (const name of publicLists[t]) {
+    const labels = Array.isArray(row[name]) ? Array.from(row[name]) : [];
+    if (!labels.length || !labels.every(isLabel))
+      throw new TypeError('Invalid labels: ' + id);
+    out[name] = labels;
+  }
+  if (t === 'number') {
+    if (!isLabel(row.unit)) throw new TypeError('Invalid unit: ' + id);
+    out.unit = row.unit;
   }
   if (graph) {
-    const { x, y, kind } = graph;
-    const points = graph.points.map(([a,b]) => [a,b]);
-    out.graph = { x, y, kind, points };
+    out.graph = graphData(graph);
+    const {x,y,points} = out.graph;
     out.graphText = [x + ' | ' + y, ...points.map(pair => pair.map(v => String(v).replace('.', ',')).join(' | '))].join('\n');
   }
   return out;
@@ -123,11 +162,16 @@ export function question(row) {
 export function reviewAfterSubmission(rows, attempt) {
   if (attempt?.state !== 'submitted' || !Array.isArray(attempt.questionIds)) return [];
   const byId = new Map(rows.map(row => [row.id, row]));
+  if (byId.size !== rows.length) throw new Error('Ambiguous attempt ids');
   return [...new Set(attempt.questionIds)].map(id => {
     const r = byId.get(id);
-    if (!r || r.status === 'hold') throw new Error('Unknown or unreleased id');
+    if (!r) throw new Error('Unknown or unreleased id');
+    checkRelease(r);
+    const answer = r.t === 'number' && r.places !== null
+      ? Number(r.key).toFixed(r.places).replace('.',',') + ' ' + r.unit
+      : correctText(r);
     return structuredClone({ id, skill: r.skill, page: r.page, ...(r.topicPage ? {topicPage:r.topicPage} : {}), criteria: r.criteria,
-      answer: correctText(r), solution: r.solution, error: r.error, step: r.step });
+      answer, solution: r.solution, error: r.error, step: r.step });
   });
 }
 
@@ -143,9 +187,11 @@ export function correctText(r) {
 
 // Exact JSON fields agreed in physicslab#39. This output is private editorial material.
 export function exchange(r) {
+  checkRelease(r);
   const keys = ['book', 'p', 'page', 'family', 'form', 'role', 't', 'skill', 'q',
     'o', 'items', 'left', 'right', 'unit', 'graph', 'key', 'step'];
   const out = Object.fromEntries(keys.filter(k => Object.hasOwn(r, k)).map(k => [k, r[k]]));
+  if (r.graph) out.graph = graphData(r.graph);
   if (r.mode === 'chapter') {
     out.final = r.chapter;
     if (r.related.length) out.also = r.related;
