@@ -9,7 +9,7 @@ export default {
   }),
   'lab-repeatability':choice((s,[a,b],{v:[m,u]})=>close((b-a)/2,u)&&close((a+b)/2,m)),
   'lab-trough':calc('м/с²',([s,a,b,c])=>18*s/(100*(a+b+c)**2)),
-  'lab-start-bias-v2': choice((s,_,{v:[measured,actual]})=>measured**2<actual**2?
+  'lab-start-bias-v3': choice((s,_,{v:[measured,actual]})=>measured**2<actual**2?
     s.startsWith('Оценка завышена, знаменатель'):s.includes('занижена из-за увеличения знаменателя')),
   'lab-orbit':calc('м/с',([r,t,n,pi])=>pi*r/50/(t/n)),
   'lab-turn-count':choice((s,[x,y],{v:[n,t]})=>x===t&&y===n-1&&s.startsWith('Разделить')),
@@ -23,7 +23,7 @@ export default {
   'lab-moment':calc('Н·м',([o,x,f,y,F])=>Math.abs(f*(x-o)+F*(y-o))/100),
   'lab-balance-v2': choice((s,[F,r],{v:[a,d]})=>F*r===a*d),
   'lab-pulley-gain':calc('ед.',([P,F,k])=>(k*F-P)/F),
-  'lab-pulley-loss-v2': choice((s,[d],{v:[P,B,F]})=>2*F===P+B?s.includes('с учётом веса блока без трения'):
+  'lab-pulley-loss-v3': choice((s,[d],{v:[P,B,F]})=>2*F===P+B?s.includes('с учётом веса блока без трения'):
     s.includes('больше идеальной')&&2*(F-d)===P+B),
   'lab-incline':calc('%',([P,F,h,l])=>100*(P/F)*(h/l)),
   'lab-incline-error-v2': choice((s,[d],{v:[P,h,F,l]})=>F*l<P*h?s.includes('Затрат меньше'):

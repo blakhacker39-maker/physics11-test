@@ -69,6 +69,32 @@ test('В паре нельзя перенести полный ответ из A
   }
 });
 
+test('Именованные образцы и пары точек меняют порядок между A и B', () => {
+  const labels = r => correctText(r).map(s=>s.split(' · ')[0]);
+  const tagged = rows.filter(r=>r.t==='order' && r.items.every(s=>/^[А-Я](?:–[А-Я])? · /u.test(s)));
+  const first = new Map(tagged.filter(r=>r.form==='A').map(r=>[r.family,labels(r)]));
+  const second = new Map(tagged.filter(r=>r.form==='B').map(r=>[r.family,labels(r)]));
+  assert.ok(first.size>=2);
+  assert.deepEqual([...first.keys()],[...second.keys()]);
+  for (const [family,a] of first) {
+    const b=second.get(family);
+    assert.equal(new Set(a).size,a.length,family);
+    assert.equal(new Set(b).size,b.length,family);
+    assert.notDeepEqual(a,b,family);
+  }
+});
+
+test('Варианты выбора читаются отдельно, порядок и заглавная буква не подсказывают ключ', () => {
+  for (const r of rows.filter(r=>r.o)) {
+    const starts = new Set();
+    for (const s of r.o) {
+      assert.doesNotMatch(s,/^(?:этот вывод|эти нейтроны|как сказано выше|предыдущий ответ)|вышеперечислен|упомянут(?:ый|ая|ые) (?:выше|ниже)/iu,r.id);
+      if (/^[а-яё]/iu.test(s)) starts.add(s[0]===s[0].toUpperCase());
+    }
+    assert.ok(starts.size<=1,r.id);
+  }
+});
+
 test('Множественный выбор не раскрывает число верных пунктов формулировкой или размером списка', () => {
   const sizes = new Map();
   for (const r of rows.filter(r => r.t === 'multi')) {

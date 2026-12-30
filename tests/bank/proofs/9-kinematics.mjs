@@ -26,9 +26,9 @@ export default {
     s.includes('линейной')&&n*a===b),
   'periods':mapping((l,r,[t],[T],{v:[n]})=>n*T===t),
   'normal-speed':calc('м',([v,a])=>v**2/a),
-  'normal-direction':choice(/^влево, к центру/,/^вверх, к центру/),
+  'normal-direction-v2': choice(/^влево, к центру/,/^вверх, к центру/),
   'centripetal-order':ranked(([r,w])=>(r*w)**2/r),
-  'camera':choice(/^Положение метки на ободе.*основанием/),
+  'camera-v2': choice(/^Положение метки на ободе.*основанием/,/^По изменению направления на неподвижный столб/),
   'map-sum':calc('м',([x,y,z])=>Math.hypot(x-z,y)),
   'passing-graph-v2': calc('с',([_,x,v],[[t,a],[u,b]])=>(a-x)/(v-(b-a)/(u-t))),
   'closed-run-v2': choice((s,[v],{v:[t,d]})=>{

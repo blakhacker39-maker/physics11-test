@@ -19,7 +19,7 @@ export default {
     const north=q.includes('отталкивает обращённый к нему северный');
     return /^Это|Он притягивает/.test(s)&&s.includes((s.startsWith('Это')===north)?'северный':'южный');
   }),
-  'magnet-order-v2': choice((s,_,{v:[l,c,r]})=>Math.min(l,r)>c&&s.includes('сильнее середины'),
+  'magnet-order-v3': choice((s,_,{v:[l,c,r]})=>Math.min(l,r)>c&&s.includes('сильнее середины'),
     (s,_,{v:[r,c,t]})=>Math.min(r,c)>t&&s.startsWith('Т приходится на середину')),
   compass: choice((s,_,{q})=>s===(q.includes('влево')?'вправо':'вверх по рисунку')),
   'field-lines': choice((s,_,{q})=>s===(q.includes('N слева')?'Над магнитом вправо, внутри влево':'Над магнитом влево, внутри вправо')),
@@ -32,10 +32,10 @@ export default {
   'straight-wire': choice((s,_,{q})=>s===field(Number(q.includes('справа')),Number(q.includes('сверху')),q.includes('из листа')?1:-1)),
   coil: choice((s,_,{q})=>s===(q.includes('против часовой')?'северный полюс, поле к наблюдателю':'южный полюс, поле от наблюдателя')),
   'iron-core': choice(/в той же катушке.*обоих опытах/),
-  'charged-spheres-v2': choice((s,_,{q})=>/при сближении.*притянутся/i.test(s)||s.startsWith(q.includes('положительно')?'Первая заряжена отрицательно':'Первая заряжена положительно')),
+  'charged-spheres-v3': choice((s,_,{q})=>/при сближении.*притянутся/i.test(s)||s.startsWith(q.includes('положительно')?'Первая заряжена отрицательно':'Первая заряжена положительно')),
   'ion-total': calc('e',([n,p,e])=>p*n-e*n),
   'path-work': calc('Дж',([x,y,i,t])=>t*i*(x+y)/1000),
-  'supply-test-v2': choice(/превращает энергию|тот же путь|Напряжение измеряют между/),
+  'supply-test-v3': choice(/превращает энергию|тот же путь|Напряжение измеряют между/,/^Генератор получает механическую|^Если убрать Р|два провода от С/),
   'wire-load': calc('А',([l,S,p,R,U])=>U*S/(p*l+R*S)),
   'current-reserve-v2': calc('Вт',([U,i,a,b])=>U*(i-a/U-b/U)),
   'pole-compass': choice((s,_,{q})=>s.startsWith(q.includes('к ближайшему')?'Ближайший южный':'Ближайший северный')),

@@ -6,7 +6,7 @@ export default {
   'power-source': calc('Дж',([E,i,t])=>E*i*60*t/1000),
   'source-order': ranked(([a,q])=>a/q),
   'cell-graph': calc('Ом',(_,[[x,y],,[x1,y1]])=>(y-y1)/(x1-x)),
-  terminal: choice((s,[u],{v:[E,r,R]})=>close(u+u/R*r,E)&&s.includes('внешнем')),
+  'terminal-v2': choice((s,[u],{v:[E,r,R]})=>close(u+u/R*r,E)&&s.includes('внешнем')),
   'load-efficiency-v2': choice((s,[e],{v:[r,a,b]})=>{
     if (s.startsWith('КПД')) return e*(b+r)===100*b;
     if (s.startsWith('Ток')) return (a<b)===s.includes('уменьшился');

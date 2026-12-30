@@ -9,7 +9,7 @@ export default {
   time: calc('с',([h,m,t,n])=>3600*(t-h)+60*(n-m)),
   'trace-v2': choice((s,[x],{v:[a,b]})=>/криволинейна/.test(s)||x===a+b),
   speed: calc('м/с',([l,t])=>1000*l/(60*t)),
-  'speeds-order': ranked(([x],s)=>x*(s.endsWith('км/ч')?1000:3600)),
+  'speeds-order-v2': ranked(([x],s)=>x*(s.endsWith('км/ч')?1000:3600)),
   steady: choice((s,[x,y],{v:[,L,z]})=>/^Нет/.test(s)&&x===z&&x+y===L&&x!==y),
   translation: choice(/Кабина.*без поворота/,/ящик.*направляющим/),
   'path-plot': calc('м/с',([a,b],g)=>{

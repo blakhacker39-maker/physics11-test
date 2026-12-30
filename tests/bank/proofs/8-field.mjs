@@ -10,15 +10,15 @@ export default {
   }),
   'both-charged-v2': choice(/порознь.*новой нейтральной/,/этот опыт не различает/),
   repel: choice((s,_,{q})=>s.endsWith(polarity((q.includes('положительно')?1:-1)*(s.startsWith('Её')?1:-1)))),
-  bridge: choice(/Сплошным.*зачищенными/),
+  'bridge-v2': choice(/Сплошным.*зачищенными/,/сухая пластмасса/),
   'hold-charge-v2': choice(/сухую пластмассовую|сухую стеклянную|сухой шёлковой/,
     /медным проводом|солёной водой|босиком на влажном/),
-  material: choice(/Обычно воздух.*при грозовом/,/плёнка может дать путь/),
+  'material-v2': choice(/Обычно воздух.*при грозовом/,/плёнка может дать путь/),
   'induced-sides': choice((s,_,{q})=>{
     const source=q.includes('положительным')?1:-1;
     return s==='Ближний '+polarity(-source)+', дальний '+polarity(source);
   }),
-  'induced-order': sequence([/^Поднести/,/^Разомкнуть/,/^Отдалить/,/^Восстановить/]),
+  'induced-order-v2': sequence([/^Поднести/,/^Разомкнуть/,/^Отдалить/,/^Восстановить/],[/^Разорвать/,/^Унести/,/^Записать/,/^Снова/]),
   'induction-return-v2': choice((s,_,{q})=>{
     if (s.startsWith('Пока предмет рядом')) return q.includes('К левой')?
       s.includes('левая сфера заряжена отрицательно'):s.includes('правая сфера заряжена положительно');
@@ -34,8 +34,8 @@ export default {
     if (s.startsWith('При изменении')) return s.includes('заряд ядра не изменился');
     return s.startsWith('Электронов') ? x===p-z : s.startsWith('Ион')&&s.includes(z>0?'положительным':'отрицательным');
   }),
-  field: choice(/отклонение.*разрядили/),
-  'field-rank': ranked(([v],s)=>s.endsWith('мДж')?v:1000*v),
+  'field-v2': choice(/отклонение.*разрядили/,/смене знака.*направление отклонения/),
+  'field-rank-v2': ranked(([v],s)=>s.endsWith('мДж')?v:1000*v),
   'field-sum': calc('усл. ед.',([sum,a])=>sum-a),
   'work-charge': calc('Дж',([kV,mC])=>kV*mC),
   'voltage-plot': calc('В',(_,g)=>g.at(-1)[1]/g.at(-1)[0]),

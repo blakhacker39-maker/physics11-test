@@ -4,7 +4,7 @@ export default {
   'lab-water':calc('Дж',([m,h,c,t,k])=>m*k/1000*(h+c-2*t)),
   'lab-water-loss':choice((s,[d],{v:[a,b]})=>s.includes('вместе получили')&&close(d+b,a)),
   'lab-metal':calc('Дж/(кг·°C)',([m,t,M,T,f,c])=>m*c*(f-t)/(M*(T-f)),1),
-  'lab-capacity-bias':choice((s,[q,x],{v:[w,k]})=>s.startsWith('Результат занижен')&&q===w+k&&x===w),
+  'lab-capacity-bias-v2': choice((s,[q,x],{v:[w,k]})=>s.startsWith('Результат занижен')&&q===w+k&&x===w),
   'lab-ammeter':calc('мА',([a,b,n,k])=>Math.min(a,b)*k/n),
   'lab-polarity-v2': choice(/стало противоположным|Ток по-прежнему входит|остаётся включённым последовательно/,
     /развернуть стрелку|поменять местами соединения|без разветвления/),
@@ -16,7 +16,7 @@ export default {
   'lab-parallel':calc('Ом',([i,j,u])=>1000*u/(i+j)),
   'lab-branch-test':choice((s,[x],{v:[i,j,U]})=>/общей части/.test(s)?x===i+j:x===U),
   'lab-screen':calc('дптр',([a,b])=>100/(b-a)),
-  'lab-focus-v2': choice(/Первый, лучи от каждой далёкой точки почти параллельны/,/Во втором опыте.*почти параллельны/),
+  'lab-focus-v3': choice(/Первый, лучи от каждой далёкой точки почти параллельны/,/Во втором опыте.*почти параллельны/),
   'practical-balance':calc('Дж/(кг·°C)',([a,b,m,t,f])=>1000*(a+b)/m/(t-f)),
   'practical-meters-v2': calc('Ом',([n,k,U])=>1000*U/n/k),
   'practical-topology':choice((s,_,{v:[a,b,x,y]})=>x===a+b&&close(1/y,1/a+1/b)

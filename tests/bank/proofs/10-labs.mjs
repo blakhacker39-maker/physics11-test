@@ -8,9 +8,9 @@ export default {
     return s.includes('равновесия с водой')||s.includes('к температуре воды');
   }),
   'lab-isobaric':calc('см',([L,a,b,c])=>L*(a-b)/(a+c)),
-  'lab-pressure-control':choice((s,_,{q})=>q.includes('ниже')?s.includes('больше начального'):s.includes('меньше начального')),
+  'lab-pressure-control-v2': choice((s,_,{q})=>q.includes('ниже')?s.includes('больше начального'):s.includes('меньше начального')),
   'lab-humidity':calc('г/м³',([hot,cold,r],g)=>r*g.find(([d])=>d===hot-cold)[1]/100,2),
-  'lab-wick-v2': choice(/нет нужного испарительного охлаждения/,/стал работать как сухой/),
+  'lab-wick-v3': choice(/нет нужного испарительного охлаждения/,/стал работать как сухой/),
   'lab-open-voltage':calc('В',(_,[[a,U],,[b,V]])=>(b*U-a*V)/(b-a)),
   'lab-source-test':choice((s,[i,u],{v:[a,U,b,V]})=>close((u-U)*(b-a),(V-U)*(i-a))),
   'practical-process':choice((s,_,{v:[p,l,P,L,t,x,T,X]})=>{

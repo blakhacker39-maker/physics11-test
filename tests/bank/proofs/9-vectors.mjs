@@ -7,9 +7,9 @@ export default {
   'frame-parts':links([[/Площадка|Вагон/,/Тело отсчёта/],[/Оси|Размеченные/,/Система координат/],
     [/Секундомер|Часы/,/Измеритель времени/],[/Шайба|Шарик/,/Изучаемое тело/]]),
   'different-paths':choice((s,[u,v],{v:[d]})=>u===0&&v===d),
-  'relative-track':choice(/описала окружность|начало и конец траектории метки различны/),
+  'relative-track-v2': choice(/описала окружность|начало и конец траектории метки различны/,/снова заняла исходное положение|оказалась в другой точке/),
   'vector-data':choice(/Сила|Скорость/),
-  'vector-difference':choice('От В к А','От М к К'),
+  'vector-difference-v2': choice('От В к А','От К к М'),
   'perpendicular-vectors':calc('см',([a,b])=>Math.sqrt(a*a+b*b)),
   'projection-endpoints':calc('см',([a,b])=>b-a),
   'projection-angle':mapping((l,r,[a],[x],{v:[F]})=>close(x,F*Math.cos(a*Math.PI/180))),
@@ -18,6 +18,6 @@ export default {
     const dist=([x,y],[X,Y])=>Math.hypot(x-X,y-Y);
     return g.slice(1).reduce((s,p,i)=>s+dist(p,g[i]),0)-dist(g[0],g.at(-1));
   }),
-  'same-endpoint-v2': choice((s,[x],{v:[d]})=>s.includes('перемещения у них одинаковы')||(x===d&&s.includes('не менее'))),
+  'same-endpoint-v3': choice((s,[x],{v:[d]})=>s.includes('перемещения у них одинаковы')||(x===d&&s.includes('не менее'))),
   'route-constraints':calc('м',([s,d])=>s-(s+d)/2)
 };

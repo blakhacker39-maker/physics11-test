@@ -35,7 +35,7 @@ export default {
   'bend-v2': choice((s,[x,y],{v:[a,b]})=>s.startsWith('Если')?x===b&&y===a:
     a>b ? /^У второй|скорость света меньше/.test(s) : /^У первой|скорость света больше/.test(s)),
   slab: calc('°',([x])=>90-x),
-  prism: choice(/^Показатели для разных цветов различаются/,/^Вторая граница возвращает/),
+  'prism-v2': choice(/^Показатели для разных цветов различаются/,/^Вторая граница возвращает/),
   colors: mapping((l,r,_,[nm])=>colour(nm)===l.toLowerCase()),
   screen: calc('см',([x,z,y])=>(z-x)*(y-z)/(y-x)),
   'in-contact': calc('дптр',([a,b])=>100*(b-a)/(a*b)),
@@ -51,9 +51,10 @@ export default {
   'chapter-filter': choice((s,[l],{v:[d,sine]})=>close(l,d*1e3*sine)&&s.startsWith(colour(l))),
   'chapter-face': calc('см',([a,b])=>Math.abs(-a-b)),
   'chapter-distinguish': choice(/^Вогнутое зеркало.*после отражения/,/^Собирающая линза.*прошедшие/),
-  'chapter-prism': choice((s,_,{v:[x],g})=>{
+  'chapter-prism-v2': choice((s,[value],{v:[x],g})=>{
     const t=slope(g);
-    return s.startsWith(x>t?'Нет':'Да') && close(t,s.includes('третям') ? 2/3 : s.includes('пятым') ? 4/5 : 1);
+    const limit=value??(s.includes('третям') ? 2/3 : s.includes('пятым') ? 4/5 : 1);
+    return s.startsWith(x>t?'Нет':'Да') && close(t,limit);
   }),
   'chapter-macro': calc('мм',([h],g)=>h/slope(g)),
   'chapter-loupe': calc('дптр',([m,d])=>100*m/d)

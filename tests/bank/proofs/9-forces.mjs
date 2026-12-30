@@ -13,10 +13,10 @@ export default {
   'rescale-force':mapping((l,r,[f=1],[a=1],{v:[p]})=>close(f/p,r.includes('/')?1/a:a)),
   'action-partner':choice(/^Книга действует на стол.*вниз/,/^Груз тянет пружину.*вниз/),
   'unequal-inertia':calc('м/с²',([m,M,a])=>-a/(M/m)),
-  'galileo':choice(/одинаковых внутренних условиях|Законы механики одинаковы/),
+  'galileo-v2': choice(/одинаковых внутренних условиях|Законы механики одинаковы/,/в обоих случаях мяч падает вертикально|по времени падения внутри каюты эти режимы не различить/iu),
   'loaded-length':calc('Н/м',([a,b,F])=>F*100/(b-a)),
   'signed-hooke':mapping((l,r,[x],[F],{v:[k]})=>100*F+k*x===0),
-  'elasticity-range-v2': choice((s,[k],{v:[f,F,x,y,r]})=>{
+  'elasticity-range-v3': choice((s,[k],{v:[f,F,x,y,r]})=>{
     if (s.includes('Н/м')) return k*x===1000*f;
     if (s.startsWith('Первые')||s.startsWith('В обоих случаях')) return f*y===F*x;
     if (s.startsWith('Одно значение')) return f*y!==F*x;

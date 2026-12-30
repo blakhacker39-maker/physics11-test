@@ -13,7 +13,7 @@ export default {
   'equal-heat': ranked(([m,c],_,{v:[Q]})=>1000*Q/(m*c)),
   'fuel-used': calc('МДж',([a,b,q])=>(a-b)*q/1000),
   'same-energy': calc('кг',([a,q,r])=>a*q/r),
-  'fuel-meaning': choice((s,[x],{v:[m,q,w]})=>/^Остальные/.test(s)&&close(x+w,m*q)),
+  'fuel-meaning-v2': choice((s,[x],{v:[m,q,w]})=>/^Остальные/.test(s)&&close(x+w,m*q)),
   'melt-duration': calc('мин',(_,g)=>{const [a,b]=plateau(g);return b-a;}),
   'crystal-v3': choice((s,_,{g,v:[t]})=>{
     const [a,b]=plateau(g);
@@ -25,7 +25,7 @@ export default {
   'latent-graph': calc('кДж/кг',([m],g)=>{const [a,b]=plateau(g);return (b-a)*1000/m;}),
   freezing: choice((s,[x],{v:[m,,Q,L]})=>close((m-x)*L,1000*Q)&&s.includes('вычли массу льда')),
   'evaporation-variables': choice((s,[S,T],{v:[a,t]})=>S!==a&&T===t&&s.endsWith('без обдува')),
-  'evaporation-cooling-v2': choice(/ушли быстрые.*уменьшилась/,/чаще уходят быстрые молекулы/),
+  'evaporation-cooling-v3': choice(/ушли быстрые.*уменьшилась/,/чаще уходят быстрые молекулы/),
   'mass-loss': calc('г',([a,b,c,d])=>c-a-(d-b)),
   steam: calc('кДж',([a,b,r])=>(a-b)/1000*r),
   condense: calc('кДж',([m,t,f,r,c])=>m/1000*(r+c*(t-f))),

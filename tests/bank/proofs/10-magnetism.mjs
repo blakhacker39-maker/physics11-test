@@ -36,7 +36,7 @@ export default {
     /Индукцию плавно уменьшают|до положения вдоль поля|овал меньшей площади/),
   'flux-rank': ranked(([a,b])=>a*b),
   coil: calc('В',([n,a,b],g)=>Math.abs(n*(at(g,a)-at(g,b))/(b-a))),
-  lenz: choice((s,_,{q})=>s.startsWith(q.includes('увеличивается')?'в лист':'из листа')),
+  'lenz-v2': choice((s,_,{q})=>s.startsWith(q.includes('увеличивается')?'в лист':'из листа')),
   rates: mapping((s,t,[f,time],[e])=>Math.abs(f)===e*time),
   inductance: calc('мГн',([a,b,t,e])=>e/(Math.abs(a-b)/t)),
   'stored-coil': calc('мДж',([L,a,b])=>L*(a-b)*(a+b)/2),
@@ -46,7 +46,7 @@ export default {
     const B2=direction(cross([0,q.includes('отталкиваются')?-1:1,0],[-1,0,0]));
     return s.startsWith(B1)&&s.endsWith(B1===B2?'совпадают':'противоположны');
   }),
-  'chapter-charges': choice((s,_,{q})=>s.startsWith(direction(cross([q.includes('горизонтально вправо')?-1:1,0,0],[0,0,-1])))&&s.includes('знак')),
+  'chapter-charges-v2': choice((s,_,{q})=>s.startsWith(direction(cross([q.includes('горизонтально вправо')?-1:1,0,0],[0,0,-1])))&&s.includes('знак')),
   'chapter-rotate': calc('мВ',([S,B,t])=>1e3*(B/1e3)*(S/1e4)/(t/1e3)),
   'chapter-ramp': choice((s,[e],{v:[L,i,j,t]})=>/поддерживает/.test(s)||close(e*t,L*Math.abs(j-i)))
 };

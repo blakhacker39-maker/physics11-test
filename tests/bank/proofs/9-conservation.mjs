@@ -3,7 +3,7 @@ import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle
 export default {
   'rebound':calc('Н·с',([m,u,v])=>-(v+u)*m/1000),
   'impact-time':mapping((l,r,[F],[p],{v:[t]})=>close(1000*p,F*t)),
-  'system-boundary-v2': choice((s,[p],{v:[m,u,M,w]})=>s.includes('друг с другом')||
+  'system-boundary-v3': choice((s,[p],{v:[m,u,M,w]})=>s.includes('друг с другом')||
     (p===m*u-M*w&&s.includes('вправо'))),
   'coupling':calc('м/с',([a,u,b,v])=>u-b*(v+u)/(a+b)),
   'separation':choice((s,[w],{v:[m,v,M]})=>s.startsWith('Вправо')&&M*w===m*v),
@@ -24,7 +24,7 @@ export default {
   'full-ledger':choice((s,[E,T],{v:[k,u,w]})=>E===k+u&&T-E===w),
   'energy-loss':calc('Дж',([m,h,v,g])=>m*(g*h-v**2/2)),
   'fall-exchange-v2': calc('м/с',([H,u,h,g])=>Math.sqrt(2*((u*u/2+g*H)-g*h))),
-  'energy-graph':choice((s,[t,x],{g})=>s.includes('увеличилась')?
+  'energy-graph-v2': choice((s,[t,x],{g})=>s.includes('увеличилась')?
     t===g[1][0]&&x===g[0][1]-g[1][1]:s.includes('осталась прежней')),
   'loss-coupling':calc('Дж',([m,v,M])=>v**2/(2*(1/m+1/M))),
   'lifting-power':calc('Вт',([t,m,h,Q,g])=>(m*g*h+Q)/t),

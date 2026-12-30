@@ -20,7 +20,7 @@ export default {
   isoprocess: choice((s,[n],{v:[a],q})=>n===a&&s.includes(q.includes('расширяется')?'получил':'отдал')),
   paths: calc('Дж',([q,a,b])=>q+(b-a)),
   engine: calc('%',([q,a])=>100*(1-a/q)),
-  cycle: choice(/нужен отвод части тепла/,/отвод части теплоты требуется/),
+  'cycle-v2': choice(/нужен отвод части тепла/,/отвод части теплоты требуется/),
   emission: choice((s,[d],{v:[a,b]})=>/меньше/.test(s)&&close((100-d)*b,a*100)),
   'chapter-piston-v2': calc('Дж',([,,d],g)=>integral(g)+d),
   'chapter-fixed': calc('Дж',([v,p,q])=>1.5*v*q-1.5*v*p),

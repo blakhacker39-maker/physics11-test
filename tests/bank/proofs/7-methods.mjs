@@ -26,7 +26,7 @@ export default {
     if (op===':') return b*c===a&&degree(l)-degree(r)===degree(v);
     return degree(l)===degree(r)&&degree(l)===degree(v)&&(op==='+'?a+b:a-b)===c;
   }),
-  'length-order': ranked(([n],s)=>n*(s.endsWith('мм')?1:s.endsWith('см')?10:1000)),
+  'length-order-v2': ranked(([n],s)=>n*(s.endsWith('мм')?1:s.endsWith('см')?10:1000)),
   'intervals-v2': calc('мл',([a,b,n])=>(b-a)/(n+1)),
   precision: choice((s,[r,d],{v:[length], options})=>r>=length &&
     options.every(z=>{const [limit,price]=z.match(/\d+(?:,\d+)?/g).map(x=>+x.replace(',','.'));return limit<length||d<=price;})),
