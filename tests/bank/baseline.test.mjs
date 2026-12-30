@@ -92,8 +92,14 @@ test('main 51ee712 · расчёт и единицы всех 14 числовы�
 
 test('Условия из 90 исходных записей не попали в новый банк после замены чисел', async () => {
   const { records } = await import('../../bank/index.mjs');
+  const { compare } = await import('./compare.mjs');
   const pattern = s => normal(s).replace(/[−+-]?\d+(?:[.,]\d+)?/gu,' # ')
     .replace(/[^\p{L}#]+/gu,' ').trim();
   const old = new Set(questions.map(q=>pattern(q.q)));
-  for (const r of records()) assert.ok(!old.has(pattern(r.q)),r.family);
+  const bank=records();
+  for (const r of bank) assert.ok(!old.has(pattern(r.q)),r.family);
+  const result=compare(bank,questions);
+  assert.equal(result.otherRows,90);
+  for (const k of ['visible','stem','pattern']) assert.equal(result.counts[k],0,k);
+  console.log('Сравнение с исходными заданиями',result.counts);
 });
