@@ -9,11 +9,18 @@ export default {
   'amount-order': ranked(([m,M])=>m/M),
   'momentum-flux': calc('кПа',([rho,v])=>(2/3)*(rho*v*v/2)/1e3),
   'speed-ratio': choice((s,[k],{v:[u,n]})=>s.startsWith('Возросло')&&k*n===u*u&&s.includes('квадратичной')),
-  'slope-gas': choice((s,_,{g})=>g.every(([n,p])=>close(p/n,g[0][1]/g[0][0])) &&
-    /Отношение давления|энергия поступательного.*не меняется/.test(s)),
+  'slope-gas-v2': choice((s,[r],{g})=>{
+    const [a,b,c]=g.map(([n,p])=>p/n);
+    if (s.includes('втрое')&&s.includes('концентраци')) return g[2][0]===3*g[0][0];
+    if (s.startsWith('В первых двух')) return a===b;
+    if (s.startsWith('В последней точке')) return close(c/a,r);
+    if (/Отношение давления|Во всех точках отношение|Средняя кинетическая/.test(s)) return a===b&&b===c;
+    return false;
+  }),
   kelvin: calc('раз',([lo,hi,k])=>1+(hi-lo)/(lo+k)),
   thermometer: choice((s,[k],{v:[ratio]})=>k*k===ratio&&s.includes('при одинаковых')),
-  equilibrium: choice(/показывают одну температуру|компенсирован обратным/),
+  'equilibrium-v2': choice(/показывают одну температуру|компенсирован обратным|продолжают тепловое движение/,
+    /термометров в отсеках совпадают|перенос теплоты через стенку равен нулю|молекул в отсеках может быть различным/),
   state: calc('л',([m,M,T,p,R])=>1e3*R*T*(m/1e3)/(p*1e3*(M/1e3))),
   partial: choice((s,[d],{v:[p,a,b]})=>d+a+b===p&&/член суммы/.test(s)),
   'gas-map': mapping((l,r,[p,V],[amount],{v:[rt]})=>close(amount*rt,p*V)),
@@ -22,10 +29,10 @@ export default {
   isobar: choice((s,[V],{v:[t,u,x]})=>/^На графике.*горизонтален/.test(s)||V*t===u*x),
   lattice: links([[/Чередуются|Удержание ионов/,/^Ионный/],[/ковалентн|Общие электронные пары/,/^Атомный/],
     [/целыми молекулами|между отдельными молекулами/,/^Молекулярный/],[/Положительные ионы|ионов металла/,/^Металлический/]]),
-  direction: choice((s,_,{v:[a,b,d]})=>Math.abs(b-a)>2*d&&s.includes('Обнаружена анизотропия')),
+  'direction-v2': choice((s,_,{v:[a,b,d]})=>Math.abs(b-a)>2*d?s.includes('Обнаружена анизотропия'):s.includes('допускают общее значение')),
   amorphous: choice(/размягчается|Усреднение/),
   'local-order': choice(/временных положений/,/Частицы близки/),
-  drop: choice(/наименьшая площадь|сократить свободную/),
+  'drop-v2': choice(/наименьшая площадь|сократить свободную/,/площадь меньше суммарной|способствует сокращению/),
   'area-test': choice((s,[v,a],{v:[V],options})=>v===V &&
     a>=Math.cbrt(36*Math.PI*V*V) && options.map(numbers).every(([x,y])=>x!==v || y>=a)),
   saturated: calc('мг',([a,m,b])=>m+(b-a)*m/a),

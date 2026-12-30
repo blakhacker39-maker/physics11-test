@@ -7,8 +7,12 @@ export default {
   'source-order': ranked(([a,q])=>a/q),
   'cell-graph': calc('Ом',(_,[[x,y],,[x1,y1]])=>(y-y1)/(x1-x)),
   terminal: choice((s,[u],{v:[E,r,R]})=>close(u+u/R*r,E)&&s.includes('внешнем')),
-  'load-efficiency': choice((s,[eta],{v:[r,a,b]})=>/^Ток.*уменьшился/.test(s)?b>a:
-    /^КПД/.test(s)&&eta*(b+r)===100*b),
+  'load-efficiency-v2': choice((s,[e],{v:[r,a,b]})=>{
+    if (s.startsWith('КПД')) return e*(b+r)===100*b;
+    if (s.startsWith('Ток')) return (a<b)===s.includes('уменьшился');
+    if (s.startsWith('Падение')||s.startsWith('Внутренняя')) return a>b;
+    return a<b;
+  }),
   meter: mapping((s,t,_,[x],{v:[E,i,u]})=>s==='ЭДС'?t.endsWith(' В')&&x===E:
     s.startsWith('Падение')?t.endsWith(' В')&&x+u===E:t.endsWith(' Ом')&&x*i===(s.startsWith('Внешнее')?u:E-u)),
   'chapter-emf': calc('А',([W,q,r,R])=>W/(q*(R+r))),

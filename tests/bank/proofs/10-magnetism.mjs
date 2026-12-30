@@ -9,11 +9,22 @@ export default {
   'parallel-wires': choice((s,_,{q})=>q.includes('вверх и вверх')
     ? /^Сначала отталкивание, затем притяжение/.test(s) : /^Сначала притяжение, затем отталкивание/.test(s)),
   'magnetic-control': choice(/Сменить направление тока при том же/,/Поменять полюса местами, сохранив ток/),
-  'loop-pair': choice(/сумма сил равна нулю|могут повернуть/),
-  'wire-direction': choice((s,_,{q})=>s===direction(cross([0,0,q.includes('от наблюдателя')?-1:1],
-    q.includes('справа')?[1,0,0]:[0,1,0]))),
-  solenoid: choice((s,_,{q})=>s===(q.includes('против часовой')?'северный, поле к наблюдателю':'южный, поле от наблюдателя')),
-  'magnetic-lines': choice(/параллельны и имеют одну ориентацию|густота.*одинакова/),
+  'loop-pair-v2': choice((s,_,{q})=>{
+    if (/сумма сил равна нулю|могут повернуть|Вращающее действие|Равнодействующая сил на рамку равна нулю/.test(s)) return true;
+    return q.includes('левая')?s.startsWith('Левая сторона начнёт'):s.includes('нижняя сторона начнёт');
+  }),
+  'wire-direction-v2': choice((s,_,{q})=>{
+    const horizontal=q.includes('горизонтально');
+    const vector=horizontal?[0,1,0]:[1,0,0];
+    const currents=horizontal?[[1,0,0],[-1,0,0]]:[[0,1,0],[0,-1,0]];
+    const current=currents.find(i=>cross(i,vector)[2]===(horizontal?1:-1));
+    return s==='Ток '+direction(current)+', поле '+direction(cross(current,vector.map(x=>-x)));
+  }),
+  'solenoid-v2': choice((s,_,{q})=>q.includes('правого')
+    ? s.startsWith('Сначала по часовой')&&s.endsWith('северным')
+    : s.startsWith('Сначала против часовой')&&s.endsWith('южным')),
+  'magnetic-lines-v2': choice(/прямые линии параллельны|густота на всём фрагменте одинакова|указывают из фрагмента/,
+    /пересекают верхний край|ориентированы одинаково|не меняется вдоль линий/),
   'ampere-slope': calc('Тл',([l],g)=>g.at(-1)[1]*1e-3/g.at(-1)[0]/(l/100)),
   'ampere-axis': choice((s,_,{q})=>s===direction(cross(q.includes('Ток идёт вправо')?[1,0,0]:[0,1,0],[0,0,q.includes('в лист')?-1:1]))),
   'magnetic-sum': mapping((s,t,[a,b],[c])=>a===c-b),
@@ -21,7 +32,8 @@ export default {
   orbit: choice(/Радиус окружности вырос|Период обращения не изменился/),
   'negative-orbit': choice((s,_,{q})=>s===direction(cross([q.includes('вправо')?-1:1,0,0],[0,0,1]))),
   flux: calc('мВб',([S,B,a])=>S*1e-4*B*Math.sin(a*Math.PI/180)*1e3),
-  'flux-change': choice(/Модуль индукции плавно увеличивают|вокруг оси в её плоскости/),
+  'flux-change-v2': choice(/индукции плавно увеличивают|вокруг оси в её плоскости|уменьшая её площадь/,
+    /Индукцию плавно уменьшают|до положения вдоль поля|овал меньшей площади/),
   'flux-rank': ranked(([a,b])=>a*b),
   coil: calc('В',([n,a,b],g)=>Math.abs(n*(at(g,a)-at(g,b))/(b-a))),
   lenz: choice((s,_,{q})=>s.startsWith(q.includes('увеличивается')?'в лист':'из листа')),

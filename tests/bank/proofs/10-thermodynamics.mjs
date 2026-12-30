@@ -4,7 +4,8 @@ const integral = g => g.slice(1).reduce((a,[v,p],i)=>a+(v-g[i][0])*(g[i][1]+p)/2
 
 export default {
   'delta-u': calc('Дж',([p,v,q,w])=>1.5*q*w-1.5*p*v),
-  internal: choice(/охладили|нагрели до более высокой/),
+  'internal-v2': choice(/охладили|Нагрели|температура выросла/,
+    /При охлаждении|температура газа увеличилась|с понижением температуры/),
   'compare-u': ranked(([n,t])=>n*t),
   area: calc('Дж',(_,g)=>integral(g)),
   'external-work': choice((s,[n],{v:[a,b,p]})=>n===p*a-p*b&&s.includes('противоположна')),
