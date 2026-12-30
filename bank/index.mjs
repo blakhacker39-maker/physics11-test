@@ -36,9 +36,10 @@ import g9p15 from './content/9/15-20-forces.mjs';
 import g9p21 from './content/9/21-24-gravity.mjs';
 import g9p25 from './content/9/25-30-statics.mjs';
 import g9p31 from './content/9/31-36-conservation.mjs';
+import g9plabs from './content/9/labs.mjs';
 
 export const source = {
-  9: [...g9p01, ...g9p06, ...g9p11, ...g9p15, ...g9p21, ...g9p25, ...g9p31],
+  9: [...g9p01, ...g9p06, ...g9p11, ...g9p15, ...g9p21, ...g9p25, ...g9p31, ...g9plabs],
   8: [...g8p01, ...g8p06, ...g8p12, ...g8p19, ...g8p26, ...g8p32, ...g8plabs],
   7: [...g7p01, ...g7p08, ...g7p14, ...g7p21, ...g7p28, ...g7p36, ...g7plabs],
   10: [...g10p01, ...g10p11, ...g10p16, ...g10p25, ...g10p27, ...g10p34],
