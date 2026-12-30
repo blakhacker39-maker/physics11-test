@@ -57,11 +57,8 @@ function taskRole(item, mode) {
   return 'reason';
 }
 
-export function expand(grade, familySpec) {
-  const { p, name, skill, step, error, difficulty, mode = 'section', labs, lab } = familySpec;
+function resolveScope(grade, { p, mode, labs, lab, related = [] }, family) {
   const location = locate(grade, p);
-  const family = ['a4', grade, p, name].join('-');
-  let related = familySpec.related === undefined ? [] : familySpec.related;
   if (!Number.isInteger(grade) || !['section','chapter','lab'].includes(mode) ||
       !Array.isArray(related) || new Set([p,...related]).size !== related.length+1 ||
       (mode !== 'chapter' && related.length)) throw new Error('Invalid scope: ' + family);
@@ -69,7 +66,7 @@ export function expand(grade, familySpec) {
     const block = books[grade].practical;
     const refs = mode === 'lab' ? [lab] : labs;
     if (!block || !Array.isArray(refs) || !refs.length || new Set(refs).size !== refs.length ||
-        !refs.every(n => Number.isInteger(n) && block.labs[n-1]) ||
+        !Array.from(refs).every(n => Number.isInteger(n) && block.labs[n-1]) ||
         block.labs[refs[0]-1].p !== p || related.length ||
         (mode === 'lab' ? labs !== undefined : mode !== 'chapter' || lab !== undefined))
       throw new Error('Invalid lab reference: ' + family);
@@ -93,9 +90,18 @@ export function expand(grade, familySpec) {
       throw new Error('Out of scope: ' + family);
   }
   if (mode === 'chapter' && location.status !== 'verified') throw new Error('Unverified chapter task: ' + family);
+  return {location,related};
+}
+
+const makeId = (grade,p,family,form) => 'a4-' + grade + '-' + p + '-' + tag(family).slice(0, 12) + '-' + form;
+
+export function expand(grade, familySpec) {
+  const { p, name, skill, step, error, difficulty, mode = 'section', labs, lab } = familySpec;
+  const family = ['a4', grade, p, name].join('-');
+  const {location,related} = resolveScope(grade,{p,mode,labs,lab,related:familySpec.related},family);
   return ['A', 'B'].map(form => {
     const item = familySpec[form];
-    const id = 'a4-' + grade + '-' + p + '-' + tag(family).slice(0, 12) + '-' + form;
+    const id = makeId(grade,p,family,form);
     return {
       id, ...location, ...(labs ? { labs:[...labs] } : {}), family, form, mode,
       related:[...related], skill, difficulty,
@@ -106,16 +112,27 @@ export function expand(grade, familySpec) {
   });
 }
 
+const allowedRoles = {
+  section:['reason','apply','connect','extend'],
+  chapter:['synthesis','method'],
+  lab:['reading','conclusion']
+};
+
 function checkRelease(row) {
   if (!['verified','optional'].includes(row.status)) throw new Error('Unverified question: ' + row.id);
-  const location = locate(row.grade,row.p);
-  if (location.status !== row.status || location.book !== row.book || location.page !== row.page ||
-      !['section','chapter','lab'].includes(row.mode) || (row.status === 'optional' && row.mode !== 'section') ||
-      !Array.isArray(row.related) || (row.related.length && row.mode !== 'chapter') ||
-      row.related.some(p => {
-        const link = locate(row.grade,p);
-        return link.status !== 'verified' || (!row.labs && link.chapter !== location.chapter);
-      }))
+  const { grade,p,mode,lab,labs,family,form } = row;
+  // Rebuild practical links from the edition, never from an imported "related"
+  // list. A practical can span theory chapters only through these links.
+  const { location,related } = resolveScope(grade,{
+    p,mode,lab,labs,related:labs===undefined ? row.related : []
+  },family);
+  if (!Array.isArray(row.related) || row.related.length!==related.length ||
+      related.some((value,i)=>value!==row.related[i]) ||
+      Object.keys(location).some(k=>row[k]!==location[k]) ||
+      row.topicPage!==location.topicPage || row.labTitle!==location.labTitle ||
+      !allowedRoles[mode].includes(row.role) || !['A','B'].includes(form) ||
+      typeof family!=='string' || !family.startsWith('a4-'+grade+'-'+p+'-') ||
+      row.id!==makeId(grade,p,family,form))
     throw new Error('Question does not match edition or scope: ' + row.id);
 }
 

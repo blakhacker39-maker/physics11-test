@@ -151,3 +151,41 @@ test('Счётные слова согласуются с числом в раз
     assert.equal(reviewAfterSubmission([r],graded(r.id))[0].answer,answer);
   }
 });
+
+test('Подмена учебника, номера главы, формы и связей практикума после сборки блокируется', () => {
+  const one=opts=>select(all,{grade:9,form:'A',...opts})[0];
+  const section=one({p:1});
+  const final=one({mode:'chapter',chapter:2});
+  const lab=one({mode:'lab',lab:4});
+  const practice=one({mode:'chapter',chapter:5});
+  const changes=[
+    [section,[
+      {isbn:'978-985-03-3804-4'}, {edition:all[0].edition}, {topic:'Другая тема'},
+      {chapterTitle:'Иная глава'}, {form:'B'}, {form:'C'}, {id:lab.id}, {family:lab.family},
+      {role:'conclusion'}, {mode:'chapter'}, {lab:4}, {labTitle:lab.labTitle}, {topicPage:lab.topicPage}
+    ]],
+    [final,[
+      {chapter:9}, {related:[1]}, {related:[final.p]}, {related:[16,16]}, {related:[,16]},
+      {labs:[10],related:[1]}, {related:[22]}, {related:undefined}
+    ]],
+    [lab,[
+      {lab:90}, {lab:'4'}, {lab:1}, {lab:undefined}, {labs:[4]},
+      {topicPage:lab.page}, {chapter:2}, {labTitle:'Другая работа'}
+    ]],
+    [practice,[
+      {labs:[]}, {labs:[12]}, {labs:[1,1]}, {labs:[1,,3]}, {labs:undefined}, {lab:1},
+      {related:[3]}, {related:[]}, {topicPage:practice.page}, {chapter:1}
+    ]]
+  ];
+  for (const [original,mutations] of changes) {
+    const good=JSON.parse(JSON.stringify(original));
+    assert.deepEqual(exchange(good),exchange(original));
+    for (const mutation of mutations) {
+      const item={...good,...mutation};
+      const message=original.family+' '+Object.keys(mutation).join(',');
+      assert.throws(()=>question(item),message);
+      assert.throws(()=>exchange(item),message);
+      assert.throws(()=>reviewAfterSubmission([item],graded(item.id)),message);
+    }
+  }
+});
