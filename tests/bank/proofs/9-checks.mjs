@@ -1,10 +1,10 @@
-import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
+import { calc, choice, close, mapping, ranked } from '../oracle.mjs';
 
 export default {
   'check-signed-interval':mapping((_,__,[u,v],[dx],{v:[t]})=>close(dx,u*t+(v-u)/t*t*t/2)),
-  'check-catch-up':ranked(([d,b,a])=>d/(b-a)),
+  'check-catch-up-v2': ranked(([d,b,a])=>d/(b-a)),
   'check-lift-scale':mapping((_,__,[F],[a],{v:[m,g]})=>m*(a+g)===F),
-  'check-slide-order':ranked(([m,F,mu],_,{v:[g]})=>F/m-mu*g),
+  'check-slide-order-v2': ranked(([m,F,mu],_,{v:[g]})=>F/m-mu*g),
   'check-submerged-load':mapping((_,__,[i],[T],{v:[P,rho,g],g:graph})=>close((P-T)/(rho*g)*1e6,graph.find(([n])=>n===i)[1])),
   'check-raising-block':choice((s,[x],{v:[w,W,h],q})=>{
     const direct=q.includes('равномерно подняли');

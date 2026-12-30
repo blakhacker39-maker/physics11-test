@@ -8,7 +8,7 @@ const schedule = [
   [ 4, 'sample-peak-v2', 'drive'],
   [ 5, 'snapshot', 'front'],
   [ 6, 'pitch', 'echo-depth'],
-  [ 7, 'tuning-v2', 'lc-state'],
+  [ 7, 'tuning-v3', 'lc-state'],
   [ 8, 'heating', 'generator'],
   [ 9, 'reverse', 'core'],
   [10, 'grid', 'line-data'],

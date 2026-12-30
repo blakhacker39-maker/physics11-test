@@ -9,7 +9,7 @@ export default {
   'oblique-range':calc('м',([x,y,g])=>2*x*y/g),
   'oblique-top':choice((s,[v],{v:[x]})=>s.includes('перпендикулярно')||v===x),
   'gravity-radius':calc('м/с²',([r,g,h])=>g/(1+h/r)**2),
-  'gravitate-rank':ranked(([a,b,r])=>a*b/r**2),
+  'gravitate-rank-v2': ranked(([a,b,r])=>a*b/r**2),
   'satellite-speed-v2': choice((s,[u],{v:[f,v]})=>close(u*u*f,v*v)&&s.includes('корню')),
   'braking-lift':calc('Н',([a,m,g],_,f,q)=>m*(g+(q.includes('вниз')?a:-a))),
   'free-weight-v2': choice((s,[F],{v:[m,g]})=>/Вес ящика равен нулю/.test(s)||s.includes('вниз')&&F===m*g),

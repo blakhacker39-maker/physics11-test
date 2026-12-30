@@ -15,7 +15,7 @@ export default {
     s.endsWith(q.includes('назад')?'−c':'+c'):/одинаков|один и тот же/.test(s)),
   'rest-v2': calc('нг',([kJ,c])=>kJ*1000*1e12/(c*1e8)**2),
   'limit-v2': choice(/Скорость меньше c.*уменьшаются/,/ниже c.*наклон.*уменьшается/),
-  'heat-mass': ranked(([received,out])=>received-out),
+  'heat-mass-v2': ranked(([received,out])=>received-out),
   'chapter-signals': choice((s,[u],{v:[a,b]})=>s.endsWith(' и c')&&u-b===a),
   'chapter-clock': calc('мкс',([b,n,T])=>n*T/Math.sqrt((1-b)*(1+b))),
   'chapter-store': calc('кДж',([a,b,c],g)=>{

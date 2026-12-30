@@ -7,7 +7,7 @@ export default {
     const peakVoltage = (Math.max(...q)-Math.min(...q))/(2*c);
     return c*peakVoltage**2/2;
   }),
-  'tuning-v2': ranked(([l,c]) => 2*Math.PI*Math.sqrt(l*1e-3*c*1e-6)),
+  'tuning-v3': ranked(([l,c]) => 2*Math.PI*Math.sqrt(l*1e-3*c*1e-6)),
   'lc-state': choice(/за счёт самоиндукции/, /Вся энергия сосредоточена в магнитном поле/),
   heating: calc('Вт', ([r],g) => {
     const rms = (Math.max(...g.map(p=>p[1]))-Math.min(...g.map(p=>p[1])))/Math.sqrt(8);

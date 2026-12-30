@@ -10,7 +10,7 @@ export default {
   conserved: choice((s,[q],{v:[a,b,c]})=>q+c===a+b && s.includes('сохранился')),
   'discrete-v2': choice((s,[q],{v:[,,e]})=>close(Math.round(q/e)*e,q)),
   dielectric: calc('мН',([r,F,d,k])=>F*r*r/(k*d*d)),
-  'coulomb-order': ranked(([q,r])=>Math.abs(q)/r**2),
+  'coulomb-order-v2': ranked(([q,r])=>Math.abs(q)/r**2),
   'opposite-sides': choice((s,[v],{v:[f],q})=>v===2*f&&s.includes(q.includes('Слева находится положительный')?'вправо':'влево')),
   probe: choice(/Маленький заряженный.*почти не сдвигающий/,/Уменьшить заряд и размеры/),
   'source-v3': choice(/существует и в отсутствие|вновь внесённым/,/Поле самого шарика осталось прежним|наблюдается отталкивание/),
@@ -21,7 +21,7 @@ export default {
   tangent: choice(/^на юг, против/,/^на восток, против/),
   'field-sketch-v2': choice(/не пересекаются|от плюса к минусу|силе на положительный/,
     /Стрелки указывают к заряду|густота линий выше|направление одной линии однозначно/),
-  'density-rank': ranked(([n,d])=>n/d),
+  'density-rank-v2': ranked(([n,d])=>n/d),
   potential: calc('В',([q,w])=>w/q),
   path: choice((s,[x],{v:[w,y]})=>x+y===w&&s.includes('не зависит')),
   equipath: mapping((s,t,[d],[w],{q,v:[,f]})=>{

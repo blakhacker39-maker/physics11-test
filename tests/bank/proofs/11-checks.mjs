@@ -1,4 +1,4 @@
-import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
+import { calc, choice, close, links, mapping, ranked } from '../oracle.mjs';
 
 export default {
   'check-state-clock':mapping((_,s,[t],__,{v:[T],q})=>{
@@ -7,13 +7,13 @@ export default {
     if (close(v,0)) return s.includes('потенциальная')&&s.startsWith(x<0?'Левый':'Правый');
     return close(x,0)&&s.includes('кинетическая')&&s.startsWith(v<0?'Влево':'Вправо');
   }),
-  'check-wave-runs':ranked(([lambda,n,t])=>lambda/(t/n)),
+  'check-wave-runs-v2': ranked(([lambda,n,t])=>lambda/(t/n)),
   'check-windings':mapping((_,__,[n,m],[v],{v:[u]})=>n*v===m*u),
   'check-wire-budget':ranked(([i,t])=>i*(i*t*60)),
   'check-camera-sizes':mapping((_,__,[d,f],[h],{v:[H]})=>h*d===H*f),
   'check-normal-speed':choice(/Линия распространения|гребнями стало меньше|равной частоте в воздухе/,
     /Угол преломления равен нулю|Скорость распространения стала больше|Время одного колебания осталось/),
-  'check-optical-delays':ranked(([L,n])=>L*1e7/(3e8/n)),
+  'check-optical-delays-v2': ranked(([L,n],_,{v:[D]})=>L*1e7/(3e8/n)+(D-L)*1e7/3e8),
   'check-moving-track':mapping((_,__,[v],[u],{q,v:[platform]})=>u-v===(q.includes('движется вправо')?platform:-platform)),
   'check-rod-clock':choice((s,[x],{v,form})=>{
     const [b,L,t]=form==='A'?v:[v[1],v[0],v[2]];

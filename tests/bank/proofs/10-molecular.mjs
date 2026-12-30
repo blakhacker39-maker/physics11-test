@@ -11,7 +11,7 @@ export default {
   'number-density': calc('тыс./см³',(_,g)=>(g[2][1]-g[0][1])/(g[2][0]-g[0][0])),
   moles: calc('10²³ молекул',([m,M,h])=>m*(h*1e23)/M/1e23),
   'particle-mass': choice((s,[a,b],{v:[x,y]})=>s.includes('легче')&&a*x===b*y),
-  'amount-order': ranked(([m,M])=>m/M),
+  'amount-order-v2': ranked(([m,M])=>m/M),
   'momentum-flux': calc('кПа',([rho,v])=>(2/3)*(rho*v*v/2)/1e3),
   'speed-ratio': choice((s,[k],{v:[u,n]})=>s.startsWith('Возросло')&&k*n===u*u&&s.includes('квадратичной')),
   'slope-gas-v2': choice((s,[r],{g})=>{
@@ -46,7 +46,7 @@ export default {
     s.includes('последней точке пар ненасыщенный')&&g.at(-1)[1]<g[0][1]),
   humidity: calc('%',([,V,m,r])=>100*m/V/r),
   'dew-v2': choice((s,[t],{g,v:[,d]})=>g.some(([x,y])=>x===t&&y===d)&&s.includes('сравняется')),
-  'wet-bulb': ranked(([t],_,{v:[dry]})=>-(dry-t)),
+  'wet-bulb-v2': ranked(([t],s,{v:[dry]})=>s.startsWith('Разность')?dry-t:t),
   'chapter-sample': calc('кПа',([n,V,e,,h])=>2*(e*1e-21)*(n*h*1e23)/(3*V)),
   'chapter-bath': calc('кПа',([a,p,b,k])=>p*(b+k)/a),
   'chapter-mixture': choice((s,[f],{v:[a,p,q,b]})=>f*b===p*a+q*a&&s.includes('оба вклада')),

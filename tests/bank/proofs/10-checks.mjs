@@ -1,4 +1,4 @@
-import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
+import { calc, choice, close, mapping, ranked } from '../oracle.mjs';
 
 export default {
   'check-vapour-map':mapping((_,__,[V,m],[phi],{v:[sat]})=>Math.min(m,V*sat)*100===phi*V*sat),
@@ -15,7 +15,7 @@ export default {
   }),
   'check-engine-order':ranked(([heat,out])=>1-out/heat),
   'check-signed-energy':mapping((_,__,[q,u],[dE])=>q*u+dE===0),
-  'check-capacitor-sort':ranked(([Q,C])=>Q*(Q/C)/2),
+  'check-capacitor-sort-v2': ranked(([Q,C])=>Q*(Q/C)/2),
   'check-source-ledger':mapping((_,__,[A,I],[V],{v:[r,Q]})=>(V+I*r)*Q===A),
   'check-load-order':ranked(([I],_,{v:[E,r]})=>E*I-I*I*r),
   'check-hidden-loss':choice((s,[d],{v:[P,E,i,U,j]})=>{
@@ -28,7 +28,7 @@ export default {
   }),
   'check-coil-ranking':ranked(([L,I])=>L*I*I/2),
   'check-calibrated-thermometer':calc('°C',([t,a,u,b,U,I])=>t+(U-a*I)*(u-t)/((b-a)*I)),
-  'check-ion-ranking':ranked(([q1,q2,t])=>q1/t+q2/t),
+  'check-ion-ranking-v2': ranked(([q1,q2,t])=>q1/t+q2/t),
   'check-tube-samples':choice((s,n,{g})=>{
     const [[t,l],[u,m],[v,k]]=g;
     if(s.startsWith('Все'))return m*t===l*u&&k*t===l*v;

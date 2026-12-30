@@ -29,5 +29,5 @@ export default {
   'carriage-match':mapping((l,r,[x],[y],{v:[w]})=>y-x===w),
   'signed-acceleration':calc('м/с²',([t,a,b])=>(b-a)/t),
   'accelerating-or-not':choice((s,[v,a])=>v*a>0),
-  'acceleration-order':ranked(([a,b,t])=>(b-a)/t)
+  'acceleration-order-v2': ranked(([a,b,t])=>(b-a)/t)
 };

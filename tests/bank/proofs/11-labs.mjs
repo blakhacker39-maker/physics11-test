@@ -1,7 +1,7 @@
 import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
 
 export default {
-  'practical-stiffness-order': ranked(([m,t],_,{v:[n]})=>m*1e-3*(2*Math.PI*n/t)**2),
+  'practical-stiffness-order-v2': ranked(([m,t],_,{v:[n]})=>m*1e-3*(2*Math.PI*n/t)**2),
   'practical-scale-errors': mapping((l,r,_,[factor])=>{
     const corrections = [
       [/период записан вдвое больше|время двух циклов/, 1/2**2],

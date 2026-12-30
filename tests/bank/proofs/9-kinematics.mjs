@@ -11,7 +11,7 @@ export default {
     if (s.startsWith('При t')) return a===0;
     return u*w>0;
   }),
-  'new-speed':ranked(([u,a],s,{v:[t]})=>u+a*t),
+  'new-speed-v2': ranked(([u,a],s,{v:[t]})=>u+a*t),
   'last-second':calc('м',([a,t])=>a*(t-0.5)),
   'motion-shift':choice((s,[p],{v:[_,x,u,a,t]})=>2*(p-x)===(u+(u+a*t))*t),
   'vertex-data-v2': choice((s,[x],{g:[[t,a],[u,b],[w,c]]})=>{
@@ -27,7 +27,7 @@ export default {
   'periods':mapping((l,r,[t],[T],{v:[n]})=>n*T===t),
   'normal-speed':calc('м',([v,a])=>v**2/a),
   'normal-direction-v2': choice(/^влево, к центру/,/^вверх, к центру/),
-  'centripetal-order':ranked(([r,w])=>(r*w)**2/r),
+  'centripetal-order-v2': ranked(([r,w])=>(r*w)**2/r),
   'camera-v2': choice(/^Положение метки на ободе.*основанием/,/^По изменению направления на неподвижный столб/),
   'map-sum':calc('м',([x,y,z])=>Math.hypot(x-z,y)),
   'passing-graph-v2': calc('с',([_,x,v],[[t,a],[u,b]])=>(a-x)/(v-(b-a)/(u-t))),

@@ -15,7 +15,7 @@ export default {
   'elastic-change':calc('Дж',([k,a,b])=>k*(a+b)*(b-a)/20000),
   'zero-level-v2': choice((s,[Q],{v:[m,H,h,g],q})=>Q===m*g*h&&
     s.startsWith(q.includes('ниже пола')?'Обе энергии возрастут':'Обе энергии уменьшатся')),
-  'gravity-work':ranked(([a,b])=>a-b),
+  'gravity-work-v2': ranked(([a,b])=>a-b),
   'kinetic-work':calc('Дж',([m,u,v])=>m*(u+v)*(v-u)/2000),
   'kinetic-scaling':mapping((l,r,ns,[y])=>{
     const [m,v]=l.split(', '), coef=s=>Number(s.match(/[0-9]+/)?.[0]||1)**(s.includes('/')?-1:1);

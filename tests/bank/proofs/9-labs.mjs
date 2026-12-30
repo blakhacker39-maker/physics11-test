@@ -2,7 +2,7 @@ import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle
 
 export default {
   'practical-ramp-loss':mapping((l,r,[weight,work],[loss],{v:[h]})=>close(100*(work-loss),weight*h)),
-  'practical-spring-order':ranked(([F,a,b])=>100*F/Math.abs(a-b)),
+  'practical-spring-order-v2': ranked(([F,a,b])=>100*F/Math.abs(a-b)),
   'lab-time-error':calc('%',v=>{
     const data=v.slice(0,-1).map(t=>t*1000);
     const avg=xs=>xs.reduce((a,b)=>a+b)/xs.length;

@@ -26,7 +26,7 @@ export default {
   drive: choice((s,[f],{v}) => (f===v[1] && /установления/.test(s)) || /амплитуда свободного движения убывает/.test(s)),
   snapshot: calc('м/с', ([nu],g) => nu*(g.at(-1)[0]-g[2][0])/100),
   front: choice(/^Волна поперечная, энергия передаётся вправо$/, /^Волна продольная, энергия передаётся вправо$/),
-  'wave-rank': ranked(([speed,hz]) => speed/hz),
+  'wave-rank-v2': ranked(([speed,hz]) => speed/hz),
   'echo-depth': calc('см', ([speed,from,to]) => (to-from)*speed/20000),
   pitch: mapping((l,r,[a,b]) => {
     if (a) return b/a===2 ? r.startsWith('Повышение') : b/a===0.5 && r.startsWith('Понижение');

@@ -1,4 +1,4 @@
-import { pair, number, single, multi, order, match, points, duo, check, labCheck, decimal } from '../../author.mjs';
+import { pair, multi, order, match, points, check, labCheck } from '../../author.mjs';
 
 // Additional independent chapter problems. All measurements are fictional.
 export default [
@@ -77,5 +77,4 @@ export default [
       ['Через второй резистор идёт 0,9 А','Суммарный ток равен 1,35 А','Напряжение на первом резисторе равно 9 В'],
       ['Через первый резистор идёт 0,3 А','Напряжение на втором резисторе равно 4,5 В'],
       'По начальным данным сопротивления равны 20 и 10 Ом. После переключения к каждому приложено 9 В. Через них идут 0,45 и 0,9 А. До разветвления получаем 1,35 А.')),5,6),
-
 ];

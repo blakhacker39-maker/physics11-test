@@ -12,7 +12,7 @@ export default {
   'light-kind': links([[/Солнце|лава/,/^естественный тепловой/],[/Светлячок|организм/,/^естественный холодного/],
     [/Нить|спираль/,/^искусственный тепловой/],[/Светодиод|экрана/,/^искусственный холодного/]]),
   'light-delay': calc('км',([ms,c,k])=>(1000*c+k)*ms/2000),
-  'optical-density-v2': ranked(([v])=>1/v),
+  'optical-density-v3': ranked(([s,t])=>t/s),
   'sightline-v2': choice(/Прямая.*перекрыта/,/Вернуть первое отверстие на прямую/),
   'surface-angle': calc('°',([glance])=>90-glance),
   bisector: calc('°',([angle])=>(180-angle)/2),

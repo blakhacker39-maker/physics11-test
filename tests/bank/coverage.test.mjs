@@ -105,7 +105,7 @@ test('В каждой форме есть выбор по всем темам, �
   }
 });
 
-test('В каждой из 31 глав с учётом самопроверки есть все пять типов и график в обеих формах', () => {
+test('Каждая из 31 самопроверки без упражнений главы содержит все пять типов и график в обеих формах', () => {
   const types=new Set(['single','multi','number','match','order']);
   let checked=0;
   for (const [g,b] of Object.entries(books)) {
@@ -116,9 +116,12 @@ test('В каждой из 31 глав с учётом самопроверки 
         const exam=select(all,{...base,mode:'chapter'});
         const group=[...body,...exam];
         const label=g+' гл. '+chapter+' '+form;
-        assert.ok(body.length && exam.length && group.every(r=>r.status==='verified'),label);
-        assert.deepEqual(new Set(group.map(r=>r.t)),types,label);
-        assert.ok(group.some(r=>r.graph),label);
+        assert.ok(body.length && exam.length>=5 && exam.length<=10,label);
+        assert.ok(group.every(r=>r.status==='verified'),label);
+        assert.ok(exam.every(r=>r.mode==='chapter'),label);
+        assert.equal(new Set(group.map(r=>r.family)).size,group.length,label);
+        assert.deepEqual(new Set(exam.map(r=>r.t)),types,label);
+        assert.ok(exam.some(r=>r.graph),label);
         checked++;
       }
     }

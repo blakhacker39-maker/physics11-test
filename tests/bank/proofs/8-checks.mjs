@@ -1,4 +1,4 @@
-import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
+import { choice, close, mapping, ranked } from '../oracle.mjs';
 
 export default {
   'check-water-mixing':mapping((_,__,[cold,hot],[t],{v:[a,b]})=>cold*(t-a)===hot*(b-t)),

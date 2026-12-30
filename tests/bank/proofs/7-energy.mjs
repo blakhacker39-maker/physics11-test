@@ -28,7 +28,7 @@ export default {
   'lift-order': calc('Дж',([a,b])=>a+b),
   'zero-level': calc('Дж',([m,h,y,g])=>m*g*(h-y)/100),
   centre: calc('Дж',([H,m,a,g])=>(2*H+a)*m*g/200),
-  deformation: ranked(([x],_,{v:[l]})=>Math.abs(l-x)),
+  'deformation-v2': ranked(([x,y],_,{v:[l]})=>Math.abs(l+x-y)),
   fall: calc('Дж',([m,a,b,g])=>g*m*a-g*m*b),
   'exchange-energy': calc('Дж',([x],g)=>g[0][1]-g.find(([d])=>d===x)[1]),
   dissipation: choice((s,[n],{v:[E,K,U]})=>n+K+U===E&&/трения/.test(s)),
