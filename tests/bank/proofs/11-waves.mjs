@@ -1,7 +1,7 @@
 import { calc, choice, mapping, ranked, close } from '../oracle.mjs';
 
 export default {
-  'spring-plot': calc('рад/с', ([mass],g) => {
+  'spring-plot-v2': calc('рад/с', ([mass],g) => {
     const [x,f] = g.at(-1);
     return Math.sqrt(1e5*f/(mass*x));
   }),

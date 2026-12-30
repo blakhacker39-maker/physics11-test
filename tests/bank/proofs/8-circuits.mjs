@@ -33,5 +33,5 @@ export default {
     if (s.startsWith('Сопротивление участка')) return n===a;
     return s.startsWith('Полный ток уменьшится')&&close(n*b,U);
   }),
-  'parallel-graph': calc('А',([R,U],g)=>g.find(([u])=>u===U)[1]-U/R)
+  'parallel-graph-v2': calc('А',([R,U],g)=>g.find(([u])=>u===U)[1]-U/R)
 };

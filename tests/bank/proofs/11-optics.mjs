@@ -26,7 +26,7 @@ export default {
       r.includes(Math.abs(image)>d?'увеличенное':'уменьшенное');
   }),
   'ray-v2': choice(/назад.*по нормали/, /продолжение за зеркалом пройдёт через фокус/),
-  snell: calc('ед.',(_,g)=>1/slope(g)),
+  'snell-v2': calc('ед.',(_,g)=>1/slope(g)),
   'critical-v2': choice((s,_,{v:[n,m,a,b]})=>{
     const limit=m/n;
     return a>limit&&b<limit?s.startsWith('Только в первом, угол превышает'):
