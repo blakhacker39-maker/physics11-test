@@ -1,6 +1,8 @@
-import { calc, choice, close } from '../oracle.mjs';
+import { calc, choice, close, mapping, ranked } from '../oracle.mjs';
 
 export default {
+  'practical-water-map': mapping((_,r,[m,t],[heat],{v:[c]})=>m*t*c===heat*1000),
+  'practical-resistance-order': ranked(([i,U],_,{g})=>1000*U/g.find(([n])=>n===i)[1]),
   'lab-water':calc('Дж',([m,h,c,t,k])=>m*k/1000*(h+c-2*t)),
   'lab-water-loss':choice((s,[d],{v:[a,b]})=>s.includes('вместе получили')&&close(d+b,a)),
   'lab-metal':calc('Дж/(кг·°C)',([m,t,M,T,f,c])=>m*c*(f-t)/(M*(T-f)),1),

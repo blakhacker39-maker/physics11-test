@@ -1,6 +1,9 @@
 import { calc, choice, links, mapping, ranked, close } from '../oracle.mjs';
 
 export default {
+  'change-wire': choice((s,[factor],{v:[length,area]})=>close(factor,length/area)?
+    s.startsWith('Возросло')&&s.includes('длины'):close(factor,area/length)&&s.startsWith('Меньше')&&s.includes('площади перевесило')),
+  'source-energy': calc('Дж',([incoming,x,y])=>incoming-(x+y)),
   'current-v2': choice(/общее направленное/,/встречных направлениях/),
   generators: links([[/панель|фотоэлемент/,/излучения/],[/Генератор/,/механическая/],
     [/Гальванический|аккумулятор/,/химических/],[/Термопара/,/теплового/]]),

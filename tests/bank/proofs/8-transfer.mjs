@@ -1,5 +1,8 @@
 import { calc, choice, links, sequence } from '../oracle.mjs';
 export default {
+  'net-radiation': calc('Дж',([total,absorbed,emitted])=>total-((total-absorbed)+emitted)),
+  'flow-density': calc('г/см³',([,volume,a,b])=>Math.abs(a/volume-b/volume)),
+  'insulation-balance': calc('кДж',([a,b,c,d])=>Math.abs((b-d)-(a-c))),
   'inner-sum': calc('Дж',([kinetic,potential])=>kinetic+potential),
   'rest-energy-v2': choice(/Частицы.*двигаться и взаимодействовать/,/средние энергии теплового движения частиц различаются/),
   conversion: calc('Дж',([all,other])=>all-other),

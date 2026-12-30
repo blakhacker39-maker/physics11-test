@@ -36,6 +36,8 @@ line('Заряд, мКл','Работа, мДж','8-18-voltage-plot');
 line('Время, с','Заряд, Кл','8-20-charge-time');
 line('Напряжение, В','Ток, мА','8-22-current-plot');
 line('Напряжение, В','Общий ток, А','8-25-parallel-graph');
+bars('Опыт, №','Масса, г','8-31-core-load');
+bars('Опыт, №','Ток, мА','8-22-practical-resistance-order');
 line('Координата x, см','Высота, см','8-37-axis-ray');
 
 line('x, м','y, м','9-5-excess-path');
@@ -215,6 +217,9 @@ const sampleTests = {
   '7-29-gas-trend':isothermal,
   '7-42-exchange-energy':g=>falling(g)&&g.at(-1)[1]===0,
   '7-27-lab-friction':positiveCategories,
+  '8-31-core-load':(g,form)=>positiveCategories(g)&&(form==='A'
+    ? g[1][1]>g[2][1]&&g[2][1]>g[0][1] : g[0][1]>g[2][1]&&g[2][1]>g[1][1]),
+  '8-22-practical-resistance-order':g=>positiveCategories(g)&&g.length===4&&g.every(([n],i)=>n===i+1),
   '9-12-vertex-data':g=>uniform(g)&&g[0][1]===g[2][1]&&g[1][1]>g[0][1],
   '10-3-slope-gas':(g,form)=>{
     const [a,b,c]=g.map(([density,p])=>p/density);

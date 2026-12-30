@@ -7,6 +7,7 @@ function plateau(points) {
 }
 
 export default {
+  'heat-per-mass': choice((s,_,{v:[m,Q,n,H]})=>Q*n>H*m?/^Первая, на каждый килограмм/.test(s):H*m>Q*n&&/^У второй, на килограмм/.test(s)),
   cooling: calc('кДж',([m,a,b,c])=>(a-b)*m*c/1e6),
   'equal-material': calc('°C',([a,t,b,u])=>t+(u-t)*b/(a+b)),
   'capacity-plot': calc('Дж/(кг·°C)',([m],g)=>g.at(-1)[0]*1e6/m/(g.at(-1)[1]-g[0][1])),

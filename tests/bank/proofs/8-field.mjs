@@ -3,6 +3,13 @@ import { calc, choice, mapping, ranked, sequence } from '../oracle.mjs';
 const polarity = (sgn) => sgn > 0 ? 'положительный' : 'отрицательный';
 const same = action => action==='отталкивает' ? 1 : -1;
 export default {
+  'induced-balance': calc('усл. ед.',([q,r])=>-(q+r)),
+  'sphere-transfer': calc('усл. ед.',([initial])=>initial/2-(initial/2)/2),
+  'charge-groups': calc('шариков',([total,negative],_,form,q)=>{
+    const probe=q.includes('отталкивается от отрицательного')?-1:1;
+    const select=probe*(q.includes('шариков притянутся')?-1:1);
+    return select===1 ? total-negative : negative;
+  }),
   'charge-chain': choice((s,_,{q})=>{
     const [first,second]=q.match(/отталкивает|притягивает/g);
     const b=(q.includes('У А заряд положительный')?1:-1)*same(first);

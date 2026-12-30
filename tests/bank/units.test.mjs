@@ -69,7 +69,7 @@ test('Фраза с вопросом запрашивает ту же едини
 // be reported as bare numbers in the worked explanation. Their unit is
 // still specified in the answer shown after submission.
 const counts=new Set(['ед.','раз','мер','шариков','электронов','нейтронов','атомов',
-  'дырок','циклов','длин волн','случаев','ядер','порядков','e']);
+  'дырок','циклов','длин волн','случаев','ядер','порядков','полюсов','e']);
 function withUnit(r) {
   const digits=(r.places===null?r.key:Number(r.key).toFixed(r.places)).replace('.',',');
   const unit=({'усл. ед.':'условных единиц','МэВ/нуклон':'МэВ на нуклон','10²³ молекул':'· 10²³ молекул'})[r.unit]??r.unit;

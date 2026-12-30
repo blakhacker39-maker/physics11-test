@@ -7,6 +7,17 @@ const field = (x,y,current) => {
   return bx>0?'вправо':bx<0?'влево':by>0?'вверх':'вниз';
 };
 export default {
+  'core-load': calc('г',(v,g,form,q)=>{
+    const currents=q.match(/\d,\d А/gu);
+    const comparable=g.filter(([i])=>currents.indexOf(currents[i-1])!==currents.lastIndexOf(currents[i-1]));
+    return comparable.length===2 ? Math.abs(comparable[0][1]-comparable[1][1]) : NaN;
+  }),
+  'needle-sweep': calc('°',([a,b],_,form,q)=>{
+    const signs=q.match(/влево|вправо/gu).map(w=>w==='влево'?-1:1);
+    return Math.abs(a*signs[0]-b*signs[1]);
+  }),
+  'compass-bearing': calc('°',([,full,south])=>(south+full/2)%full),
+  'magnet-cuts': calc('полюсов',([cuts])=>2*cuts),
   'electric-work': calc('Дж',([u,i,t])=>60*t*i*u/1000),
   joule: calc('Дж',([r,t,i,s,j])=>r*(t*i*i+s*j*j)),
   'power-chart': ranked(([u,i])=>u*i),
