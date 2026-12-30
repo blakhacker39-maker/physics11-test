@@ -1,6 +1,13 @@
 import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
 
 export default {
+  'axis-reversal':choice((s,[result],{v:[start,end]})=>result+end===start&&s.includes('знак разности')),
+  'shifted-origin':calc('м',([t,x,u,y,o,at])=>(at===t?x:at===u?y:NaN)-o),
+  'whole-body-clearance':calc('м',([a,b],_,form)=>{
+    const [body,exit]=form==='A'?[b,a]:[a,b];
+    const rearAtStart=-body;
+    return exit-rearAtStart;
+  }),
   'model-scale':choice(/на карте его маршрут/,/положение с точностью/),
   'translation-v2': choice(/Кабина|платформа лифта|Сани перемещаются/,/Держатель|Ящик скользит|Книга на ленте/),
   'rigid-test':choice((s,[d],{v:[a,b,t]})=>s.startsWith('Нет')&&d===Math.abs(a-b)&&d>2*t),
