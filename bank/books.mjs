@@ -1,3 +1,5 @@
+import { topics } from './topics.mjs';
+
 // Page numbers refer to the printed editions. Only reviewed paragraphs are eligible.
 export const books = {
   9: {
@@ -126,7 +128,7 @@ export function locate(grade, p) {
   const chapter = b.starts.filter(n => n <= p).length;
   return {
     grade, book: b.book, edition: b.edition, isbn: b.isbn,
-    chapter, chapterTitle: b.chapters[chapter - 1], p, page: b.pages[p - 1],
+    chapter, chapterTitle: b.chapters[chapter - 1], p, page: b.pages[p - 1], topic: topics[grade][p-1],
     status: !b.reviewed.includes(p) ? 'hold' : b.optional.includes(p) ? 'optional' : 'verified'
   };
 }
