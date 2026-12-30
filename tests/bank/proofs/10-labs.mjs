@@ -1,6 +1,8 @@
 import { calc, choice, close, links, mapping, ranked, sequence } from '../oracle.mjs';
 
 export default {
+  'practical-volume-order': ranked(([area,length])=>area*1e-4*length*1e-2),
+  'practical-internal-map': mapping((l,r,[current,U],[resistance],{v:[emf]})=>close(U+current*resistance,emf)),
   'lab-isothermal':calc('см',([L,p,h,r,g])=>L/(1+p*1000/(r*g*h/100))),
   'lab-thermal-equilibrium-v2': choice((s,[x,y],{v:[a,l,b,d]})=>{
     if (s.startsWith('Произведени')) return s.endsWith('больше')?a*l<b*d:a*l===b*d;

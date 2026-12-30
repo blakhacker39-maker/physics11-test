@@ -1,6 +1,11 @@
 import { calc, choice, close, links, mapping, ranked, numbers } from '../oracle.mjs';
 
 export default {
+  coalescence: calc('мм²',([n,s,a,b])=>Math.max(n*s-a,n*s-b)),
+  cleavage: calc('раз',([x,y],_,form,q)=>{
+    const weak = q.includes('чем в продольном') ? x : y;
+    return Math.max(x,y)/weak;
+  }),
   diffusion: choice(/по другую сторону/,/проникают между частицами/),
   'brownian-v2': choice(/непрерывно движутся|не всегда уравновешены/,/видна частица из многих молекул|интенсивность броуновского движения возрастает/),
   'number-density': calc('тыс./см³',(_,g)=>(g[2][1]-g[0][1])/(g[2][0]-g[0][0])),

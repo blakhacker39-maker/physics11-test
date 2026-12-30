@@ -6,6 +6,15 @@ function cross([a,b,c],[x,y,z]) {return [b*z-c*y,c*x-a*z,a*y-b*x];}
 const at = (g,t)=>g.find(p=>p[0]===t)[1];
 
 export default {
+  'field-arc': calc('см',([circumference],_,form,q)=>{
+    const sense = q.includes('из листа') ? 1 : -1;
+    const angle = (sense*(0-90)+360)%360;
+    return angle*circumference/360;
+  }),
+  'wire-segment': calc('мкН',([,,perMetre,length],_,form,q)=>{
+    const [a,b]=q.match(/вверх|вниз/gu);
+    return length*perMetre*(a===b?1:-1);
+  }),
   'parallel-wires': choice((s,_,{q})=>q.includes('вверх и вверх')
     ? /^Сначала отталкивание, затем притяжение/.test(s) : /^Сначала притяжение, затем отталкивание/.test(s)),
   'magnetic-control': choice(/Сменить направление тока при том же/,/Поменять полюса местами, сохранив ток/),

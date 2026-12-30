@@ -1,6 +1,8 @@
-import { calc, choice, links } from '../oracle.mjs';
+import { calc, choice, links, sequence } from '../oracle.mjs';
 
 export default {
+  'carrier-chain': sequence([/^Освещённость|^Температура/,/электронов и дырок/,/^Сопротивление/,/амперметр/iu]),
+  'neutral-charge': calc('электронов',([positive,negative])=>positive+(-1)*negative),
   'metal-scale': calc('°C',([x],g)=>{
     const i=g.findIndex(([,y])=>y>=x);
     const [a,r]=g[i-1], [b,s]=g[i];

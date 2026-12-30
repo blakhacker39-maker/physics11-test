@@ -3,6 +3,9 @@ import { calc, choice, close, mapping, ranked } from '../oracle.mjs';
 const slope = g => (g.at(-1)[1]-g[0][1])/(g.at(-1)[0]-g[0][0]);
 
 export default {
+  'line-charge': calc('нКл',([q,n,m],_,form,text)=>(text.includes('заканчиваются')?-m:m)*q/n),
+  midpoint: choice(/^Была нулевой, стала направлена вправо, так как оба вклада направлены вправо$/, /^Было направлено влево, стало нулевым, так как равные вклады теперь противоположны$/),
+  'probe-support': calc('мН',([weight,tension])=>-(tension-weight)),
   'electron-loss': calc('электронов',([a,,b,,e])=>(b*1e-18-a*1e-18)/(e*1e-19)),
   conserved: choice((s,[q],{v:[a,b,c]})=>q+c===a+b && s.includes('сохранился')),
   'discrete-v2': choice((s,[q],{v:[,,e]})=>close(Math.round(q/e)*e,q)),
