@@ -11,16 +11,21 @@ export default {
   investigation: sequence([/^Заметить/,/^Предположить/,/^Сравнить/,/^Решить/],
     [/^Заметить/,/^Предположить/,/^С одной/,/^Сопоставить/]),
   isolate: choice(/Светлая и тёмная.*равных/,/разных высот.*одной/),
-  evidence: choice(/появились|стала шире/,/пересекала|оказался/),
-  direct: choice(/по линейке|по шкале/,/по обнулённому|по делениям/),
+  'evidence-v2': choice(/появились|стала шире|проступили/,/пересекала|оказался|тень стала короче/),
+  'direct-v2': choice(/по линейке|по шкале|по показанию секундомера/,/по обнулённому|по делениям|по линейке/),
   reference: calc('мер',([len,n])=>len*n/(len/2)),
   box: calc('см³',([a,b,c])=>a*b*c),
   notation: links([[/^[mt]$/,/обозначение величины/],[/^\d+$/,/числовое/],[/^[гс]$/,/обозначение единицы/],[/Масса|Время/,/название/]]),
   basic: choice(/ (м|с|кг)$/),
   'custom-scale': calc('м',([a,b])=>a*b/100),
   difference: calc('см',([a,b])=>(1000*a-b)/10),
-  dimension: choice((s,[a,b,c])=>s.includes('·') ? c===a*b && /см²$/.test(s) :
-    s.includes(':') && !s.startsWith(a+' см²') && /\d$/.test(s) && c*b===a),
+  'dimension-v2': choice((s,[a,b,c])=>{
+    const degree=t=>t.endsWith('см²')?2:t.endsWith('см')?1:0;
+    const [l,op,r,,v]=s.match(/(\d+(?: см²?)?) ([:·+−]) (\d+(?: см²?)?) (=) (.+)/u).slice(1);
+    if (op==='·') return a*b===c&&degree(l)+degree(r)===degree(v);
+    if (op===':') return b*c===a&&degree(l)-degree(r)===degree(v);
+    return degree(l)===degree(r)&&degree(l)===degree(v)&&(op==='+'?a+b:a-b)===c;
+  }),
   'length-order': ranked(([n],s)=>n*(s.endsWith('мм')?1:s.endsWith('см')?10:1000)),
   intervals: calc('мл',([a,b,n])=>(b-a)/(n+1)),
   precision: choice((s,[r,d],{v:[length], options})=>r>=length &&
