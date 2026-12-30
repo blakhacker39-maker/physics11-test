@@ -12,7 +12,7 @@ export default {
   speed: calc('м/с',([l,t])=>1000*l/(60*t)),
   'speeds-order-v2': ranked(([x],s)=>x*(s.endsWith('км/ч')?1000:3600)),
   steady: choice((s,[x,y],{v:[,L,z]})=>/^Нет/.test(s)&&x===z&&x+y===L&&x!==y),
-  translation: choice(/Кабина.*без поворота/,/ящик.*направляющим/),
+  'translation-v2': choice(/Кабина.*без поворота/,/ящик.*направляющим/),
   'path-plot': calc('м/с',([a,b],g)=>{
     const dy=g.find(([x])=>x===b)[1]-g.find(([x])=>x===a)[1];
     return dy/(b-a);
@@ -26,7 +26,7 @@ export default {
   'time-budget': calc('мин',([s,m,v])=>(60*s-v*m)/v),
   inertia: choice(/сохраняет движение вправо/,/сохранить покой/),
   coast: calc('м',([v,t])=>v*t),
-  resistance: choice(/Покрытие влияет|возможно действие/,/Вода может|сохранила бы/),
+  'resistance-v2': choice(/Покрытие влияет|возможно действие/,/Вода может|сохранила бы/),
   'density-plot': calc('кг/м³',([tare],g)=>(g.at(-1)[1]-tare)/1000/(g.at(-1)[0]*1e-6)),
   void: calc('см³',([V,m,d])=>(d*V-m)/d),
   'mass-inertia': choice((s,[x],{v:[p,a,q,b]})=>s.includes(p*a>q*b?'первой':'второй')&&x===Math.abs(p*a-q*b)),

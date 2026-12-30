@@ -15,7 +15,7 @@ export default {
     [/Секундомер|Часы/,/Измеритель времени/],[/Шайба|Шарик/,/Изучаемое тело/]]),
   'different-paths':choice((s,[u,v],{v:[d]})=>u===0&&v===d),
   'relative-track-v2': choice(/описала окружность|начало и конец траектории метки различны/,/снова заняла исходное положение|оказалась в другой точке/),
-  'vector-data':choice(/Сила|Скорость/),
+  'vector-data-v2': choice(/Сила|Скорость/),
   'vector-difference-v2': choice('От В к А','От К к М'),
   'perpendicular-vectors':calc('см',([a,b])=>Math.sqrt(a*a+b*b)),
   'projection-endpoints':calc('см',([a,b])=>b-a),

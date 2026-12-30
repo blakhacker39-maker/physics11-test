@@ -15,7 +15,7 @@ export default {
     const b=(q.includes('У А заряд положительный')?1:-1)*same(first);
     return s===polarity(b)+' и '+polarity(b*same(second));
   }),
-  'both-charged-v2': choice(/порознь.*новой нейтральной/,/этот опыт не различает/),
+  'both-charged-v3': choice(/порознь.*новой нейтральной/,/этот опыт не различает/),
   repel: choice((s,_,{q})=>s.endsWith(polarity((q.includes('положительно')?1:-1)*(s.startsWith('Её')?1:-1)))),
   'bridge-v2': choice(/Сплошным.*зачищенными/,/сухая пластмасса/),
   'hold-charge-v2': choice(/сухую пластмассовую|сухую стеклянную|сухой шёлковой/,

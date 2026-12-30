@@ -40,7 +40,7 @@ export default {
   'net-charge': calc('e',([p,e,a])=>p-e+a),
   'chapter-decays': calc('нейтронов',([a,z])=>(a-4)-(z-2+1)),
   'chapter-binding': calc('МэВ',([a,b,c])=>c-(a+b)),
-  'chapter-power': choice(/Торможение осколков|Пар приводит/,/тепло выделяется при торможении|генератор получает/),
+  'chapter-power-v2': choice(/Торможение осколков|Пар приводит/,/тепло выделяется при торможении|генератор получает/),
   'chapter-dose': calc('мГр',([m,e,,a,b],g)=>{
     const N=t=>1e9*g.find(([x])=>x===t)[1];
     return 1000*e*1e-13*(N(a)-N(b))/m;

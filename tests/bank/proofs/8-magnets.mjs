@@ -30,7 +30,7 @@ export default {
     const north=q.includes('отталкивает обращённый к нему северный');
     return /^Это|Он притягивает/.test(s)&&s.includes((s.startsWith('Это')===north)?'северный':'южный');
   }),
-  'magnet-order-v3': choice((s,_,{v:[l,c,r]})=>Math.min(l,r)>c&&s.includes('сильнее середины'),
+  'magnet-order-v4': choice((s,_,{v:[l,c,r]})=>Math.min(l,r)>c&&s.includes('сильнее середины'),
     (s,_,{v:[r,c,t]})=>Math.min(r,c)>t&&s.startsWith('Т приходится на середину')),
   compass: choice((s,_,{q})=>s===(q.includes('влево')?'вправо':'вверх по рисунку')),
   'field-lines': choice((s,_,{q})=>s===(q.includes('N слева')?'Над магнитом вправо, внутри влево':'Над магнитом влево, внутри вправо')),

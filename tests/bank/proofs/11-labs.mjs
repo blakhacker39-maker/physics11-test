@@ -19,7 +19,7 @@ export default {
   'lab-length-bias':choice((s,[L],{v:[l,r],q})=>L===l+(q.includes('верхней')?r:-r)&&
     s.includes(L>l?'занижена':'завышена')),
   'lab-dynamic-k':calc('Н/м',([m,n,t,pi])=>(2*pi*n/t)**2*m/1000,1),
-  'lab-plot-k-v2': choice((s,_,{g})=>{
+  'lab-plot-k-v3': choice((s,_,{g})=>{
     const [a,b,c]=g.map(([m,t])=>t/m);
     if (s.startsWith('Оценка')) return close(a,b)&&close(b,c);
     if (s.includes('утроился')) return close(g[2][1],3*g[0][1]);

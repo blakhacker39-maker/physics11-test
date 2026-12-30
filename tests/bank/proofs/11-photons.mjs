@@ -10,7 +10,7 @@ export default {
     (a-l)*(b-l)<0 && s.includes('достаточна энергия')),
   'photon-balance': mapping((l,r,[e],[k],{v:[a]})=>e<a ? /^Нет/.test(r) : close(k+a,e)),
   pressure: calc('мкН',([p,s])=>2*(p*1e-6*s)*1e6),
-  'duality-v2': choice(/локализована|волновые свойства/,/Одно срабатывание|Полосы видны/),
+  'duality-v3': choice(/локализована|волновые свойства/,/Одно срабатывание|Полосы видны/),
   'reflect-rank': ranked(([area],s)=>area*(s.startsWith('Ч')?1:2)),
   'chapter-counter': calc('ТГц',(_,[[x,y],,[x1,y1]])=>(x*y1-x1*y)/(y1-y)),
   'chapter-attenuate': choice(/^Ток насыщения уменьшится|^Давление света уменьшится/),

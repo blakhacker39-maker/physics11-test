@@ -24,7 +24,7 @@ export default {
   'weigh-gas': calc('Н',([d,L,g])=>d*g*L/1000),
   'atmosphere-v2': choice(/Нижние слои обычно плотнее|обычно больше масса/,/удерживает воздух|препятствует оседанию/),
   'barometer-convert': calc('Па',([before,after,ref,p])=>(after-before)*p/ref),
-  suction: choice(/в пипетке.*ниже атмосферного/,/над водой.*сильнее/),
+  'suction-v2': choice(/в пипетке.*ниже атмосферного/,/над водой.*сильнее/),
   outside: calc('Н',([p,S])=>p*S/10),
   rise: calc('м',([a,b,h,d])=>(a-b)*h/d),
   'u-tube': calc('кПа',([a,b,p,d,g])=>p+(b-a)*d*g/1e5),

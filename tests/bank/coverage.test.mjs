@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { books } from '../../bank/books.mjs';
 import { records, select } from '../../bank/index.mjs';
+import { question } from '../../bank/records.mjs';
 import { topics } from '../../bank/topics.mjs';
 
 // Numeric snapshot of the separate edition/coverage review in physicslab#39,
@@ -86,4 +87,68 @@ test('Карта воспроизводима и ссылается на стр�
   }
   for (const r of all.filter(r=>r.mode==='chapter')) assert.ok(linked.has(r.family),r.id);
   assert.doesNotMatch(map,/"(?:key|solution|answer|error)"\s*:/);
+});
+
+test('В каждой форме есть выбор по всем темам, расчёты начинаются с измерений', () => {
+  for (const [g,book] of Object.entries(books)) {
+    const grade=Number(g);
+    for (const p of book.reviewed) for (const form of ['A','B']) {
+      const tasks=select(all,{grade,p,form,optional:book.optional.includes(p)});
+      const label=g+' § '+p+' '+form;
+      assert.ok(tasks.some(r=>r.t==='single'||r.t==='multi'),label);
+      const numbers=tasks.filter(r=>r.t==='number');
+      // Grade 7 starts with phenomena, physical objects and ways of testing
+      // hypotheses. Measurement and units are introduced in paragraph 4.
+      if (grade===7 && p<=3) assert.equal(numbers.length,0,label);
+      else assert.ok(numbers.length>0 && numbers.every(r=>r.unit),label);
+    }
+  }
+});
+
+test('В каждой из 31 глав с учётом самопроверки есть все пять типов и график в обеих формах', () => {
+  const types=new Set(['single','multi','number','match','order']);
+  let checked=0;
+  for (const [g,b] of Object.entries(books)) {
+    for (let chapter=1;chapter<=b.practical.chapter;chapter++) {
+      for (const form of ['A','B']) {
+        const base={grade:Number(g),chapter,form};
+        const body=select(all,{...base,mode:chapter===b.practical.chapter?'lab':'section'});
+        const exam=select(all,{...base,mode:'chapter'});
+        const group=[...body,...exam];
+        const label=g+' гл. '+chapter+' '+form;
+        assert.ok(body.length && exam.length && group.every(r=>r.status==='verified'),label);
+        assert.deepEqual(new Set(group.map(r=>r.t)),types,label);
+        assert.ok(group.some(r=>r.graph),label);
+        checked++;
+      }
+    }
+  }
+  assert.equal(checked,2*31);
+});
+
+// Count everything in the student-facing text, including numbers and formula
+// fragments separated by spaces. Neither feedback nor hidden keys count.
+function readingSize(rows,form) {
+  const text=rows.filter(r=>r.form===form).map(question).flatMap(r=>
+    [r.q,...['o','left','right','items'].flatMap(k=>r[k]??[]),r.unit,r.graphText].filter(Boolean)
+  ).join(' ');
+  return {chars:text.length,tokens:text.split(/\s+/u).length};
+}
+
+test('Объём текста A/B сопоставим в каждом параграфе, опыте и самостоятельной работе', () => {
+  const groups=new Map();
+  for (const r of all) {
+    const n=r.mode==='section'?r.p:r.mode==='lab'?r.lab:r.chapter;
+    const label=[r.grade,r.mode,n].join('/');
+    if (!groups.has(label)) groups.set(label,[]);
+    groups.get(label).push(r);
+  }
+  assert.equal(groups.size,200+35+31);
+  for (const [label,rows] of groups) {
+    const a=readingSize(rows,'A'), b=readingSize(rows,'B');
+    for (const k of ['chars','tokens']) {
+      const min=Math.min(a[k],b[k]);
+      assert.ok(min>0 && 10*Math.abs(a[k]-b[k])<=min,label+' '+k+' '+a[k]+'/'+b[k]);
+    }
+  }
 });

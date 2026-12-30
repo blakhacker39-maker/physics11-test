@@ -44,7 +44,7 @@ export default {
   'chapter-voltmeter': calc('В', ([a,root,n,m])=>Math.sqrt((a*Math.sqrt(root)*m/n)**2/2)),
   'chapter-scale': choice((s,[k],{v:[u,w],g:[[n,i],[m,j]]}) =>
     (s.includes('мощность в обоих') && i*u===j*w) || (k===i**2/j**2 && s.includes('нагрева'))),
-  'chapter-impact-v2': choice(/^Часть энергии получена без сжигания/,/^Доля выработки на мазуте снизилась.*выбросов пока неизвестно/),
+  'chapter-impact-v3': choice(/^Часть энергии получена без сжигания/,/^Доля выработки на мазуте снизилась.*выбросов пока неизвестно/),
   'chapter-radiation-v2': choice((s,_,{v:[a,b],q})=>(a<b?s.includes('ниже'):s.includes('выше'))&&
     s.includes('отдельно')&&(q.includes('длительность')||q.includes('Интенсивность второй')))
 };
