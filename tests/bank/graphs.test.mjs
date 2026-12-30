@@ -102,6 +102,9 @@ sample('Время, ч','Среднее число ядер, шт.','11-39-half-
 sample('Время, ч','Остаток, млрд ядер','11-43-chapter-dose');
 bars('Столбец, №','Показатель k, ед.','11-45-intensity-scale');
 sample('m, кг','T², с²','11-2-lab-plot-k');
+bars('Уровень, №','Энергия, эВ','11-31-check-transition-map');
+bars('Схема, №','Длина на схеме, мм','11-45-check-range-scale');
+sample('До предмета, см','До экрана, см','11-21-check-optical-bench');
 
 const data = records().filter(r=>r.graph);
 const key = r => r.family.slice(3).replace(/-v\d+$/u,'');
@@ -210,6 +213,9 @@ const linearSamples = g => constant(g.slice(1).map(([x,y])=>(y-g[0][1])/(x-g[0][
 const exponential = g => g.every(([,n])=>n>0)&&falling(g)&&
   linearSamples(g.map(([time,n])=>[time,Math.log2(n)]));
 const sampleTests = {
+  '11-45-check-range-scale':g=>positiveCategories(g)&&g.length===2&&falling(g),
+  '11-21-check-optical-bench':g=>falling(g)&&constant(g.map(([d,f])=>1/d+1/f))&&g[1][0]===g[1][1],
+  '11-31-check-transition-map':g=>positiveCategories(g)&&rising(g)&&g.every(([n],i)=>n===i+1),
   '7-6-spare-length':g=>positiveCategories(g)&&g[0][1]>g[1][1]+g[2][1],
   '7-9-diffusion-times':(g,form)=>positiveCategories(g)&&(form==='A'
     ? g[1][1]<g[2][1] && g[2][1]<g[0][1] : rising(g)),
